@@ -1,10 +1,189 @@
-# UID Web Automation
+# Omada Controller Web Automation
 
-A comprehensive **Playwright-based end-to-end test automation framework** for abc's Unified ID (UID) identity management system. This project provides BVT (Build Verification Tests) and extensive test coverage for authentication, user profiles, security settings, 2FA, organization management, and multi-language support.
+A **Playwright + pytest** end-to-end test automation framework for the **TP-Link Omada Controller** web interface, built on the Page Object Model (POM) pattern.
 
 ---
 
-## ✨ Features
+## Tech Stack
+
+| Component | Technology |
+|-----------|------------|
+| Automation Framework | Playwright (Python sync API) |
+| Test Framework | pytest + pytest-playwright |
+| Pattern | Page Object Model (POM) |
+| Logging | Python `logging` — console + timestamped file |
+| Config | python-dotenv |
+| Reporting | Allure, pytest-html |
+| Python Version | 3.8+ |
+
+---
+
+## Project Structure
+
+```
+conftest.py              # Session-scoped fixtures: loads .env, inits logger
+pytest.ini               # testpaths=pytests, markers defined here
+pages/                   # Page Object classes (one file per feature area)
+  login_page.py
+  left_nav_page.py
+  incidents_page.py
+pytests/
+  __init__.py            # Barrel import — all test files use: from pytests.__init__ import *
+  settings/              # Test files grouped by feature
+    test_<ID>__<name>.py
+test_data/               # CSV snapshot files for data-driven tests
+  incidents.csv
+utils/
+  logger.py              # Singleton logger: console + timestamped file in logs/
+scripts/
+  extract_incidents.py   # Snapshot all incidents from the live page to CSV
+logs/                    # Auto-created at runtime, gitignored
+```
+
+---
+
+## Setup
+
+```powershell
+# Create and activate virtual environment
+python -m venv venv
+venv\Scripts\Activate.ps1
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Install Playwright browsers
+playwright install chromium
+```
+
+### Environment File
+
+Copy the example and fill in your values:
+
+```powershell
+copy .env.example .env\.env.beta_use1
+```
+
+Required variables:
+
+```
+BASE_URL=https://<controller-ip>:<port>
+USERNAME=<admin-username>
+PASSWORD=<admin-password>
+SITE_NAME=<site-name>
+```
+
+---
+
+## Running Tests
+
+```powershell
+# Run a single test file
+pytest -sv --headed pytests\settings\test_ES2128454__abnormal_setting_basic_check.py
+
+# Run all tests
+pytest -sv --headed
+
+# Run by marker
+pytest -sv --headed -m BVT
+```
+
+---
+
+## Test File Conventions
+
+- **Location**: `pytests/<feature>/test_<TestLinkID>__<description>.py`
+- **One test function per file**, named `test_<ID>__<description>(page: Page)`
+- Always start with `from pytests.__init__ import *`
+- Always decorate with `@pytest.mark.testlink_id("<ID>")`
+- Log `START` and `PASSED` boundaries around the test body
+
+```python
+from pytests.__init__ import *
+
+@pytest.mark.testlink_id("ES9999999")
+@pytest.mark.BVT
+def test_ES9999999__example_check(page: Page):
+    """
+    Summary:
+        <what this test verifies>
+    """
+    log = get_logger()
+    log.info("=== test_ES9999999__example_check START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    # ... actions and assertions ...
+
+    log.info("=== test_ES9999999__example_check PASSED ===")
+```
+
+---
+
+## Pytest Markers
+
+Defined in `pytest.ini`:
+
+| Marker | Purpose |
+|--------|---------|
+| `Smoke` | Smoke tests |
+| `BVT` | Build verification tests |
+| `General` | General regression tests |
+| `testlink_id` | Links test to TestLink (always required) |
+
+---
+
+## Data-Driven Tests
+
+CSV files in `test_data/` drive assertions. To refresh the snapshot from the live controller:
+
+```powershell
+python scripts\extract_incidents.py
+```
+
+CSV format (`test_data/incidents.csv`):
+
+```
+category,incident_name,incident_definition,incident_object,incident_level
+Access,DHCP address pool exhausted,The DHCP address pool is exhausted.,Switch,Critical
+```
+
+Fields containing commas must be quoted: `"Within 10 min, an unauthorized user..."`
+
+---
+
+## Logging
+
+Every test run writes to both the terminal and a timestamped log file:
+
+```
+logs/test_YYYY-MM-DD_HH-MM-SS.log
+```
+
+Sample output:
+```
+[10:23:01] [INFO] === test_ES2128454__abnormal_setting_basic_check START ===
+[10:23:02] [INFO] Navigating to https://...
+[10:23:05] [INFO] Signing in as admin
+[10:23:07] [INFO] Sign in successful
+[10:23:15] [INFO] Asserting 52 incidents from CSV
+[10:23:15] [INFO] Asserting incident row: [Access] DHCP address pool exhausted
+[10:23:15] [INFO]   ✔ PASS
+[10:23:30] [INFO] === test_ES2128454__abnormal_setting_basic_check PASSED (52 incidents verified) ===
+```
+
+---
+
+## Generating New Test Scripts
+
+Use the `/generate-test` prompt in GitHub Copilot Chat to scaffold a new test file from a test case description. It will produce the test file, update the barrel import, scaffold any new page class, and create a CSV if the test is data-driven.
+
 
 ### Core Functionality Testing
 - **Authentication**: Sign-in/Sign-up with email verification
