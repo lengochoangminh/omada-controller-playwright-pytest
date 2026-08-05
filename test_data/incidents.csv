@@ -1,0 +1,52 @@
+category,incident_name,incident_definition,incident_object,incident_level
+Access,DHCP address pool exhausted,The DHCP address pool is exhausted.,Switch,Critical
+Access,Client failed to connect,The client connection failed.,Wireless Clients,Warning
+Access,Client failed to obtain IP,The client failed to obtain an IP address.,Wireless Clients,Warning
+Access,Interface IP address conflict,An Interface IP address conflict was detected.,Switch,Warning
+Access,DHCP server conflicted,A DHCP server conflict was detected.,Switch,Warning
+Access,DHCP address pool warning,More than 90% of the address pool’s available resources have been allocated.,Switch,Warning
+Access,Client slow to connect,The client takes ≥ 11000 ms to complete association and authentication.,Wireless Clients,Info
+Access,Client slow to obtain IP,The client takes ≥ 1000 ms to obtain an IP address.,Wireless Clients,Info
+Access,Gateway client limit reached,The number of connected clients has reached the device's limit.,Gateway,Info
+Authentication,Switch 802.1X authentication failure,Switch 802.1X authentication failed.,Wired Clients,Warning
+Authentication,Client Portal authentication failure,Client Portal authentication failed.,Wireless Clients,Warning
+Authentication,802.1X authentication took too long,802.1X authentication took too long.,Wired Clients,Info
+Authentication,Client Portal authentication too slow,The client takes ≥ 2 s to communicate with a device/external service during portal authentication.,Wireless Clients,Info
+Roaming,Client ping-pong roaming,"Within 5 min, the client roams between different bands of one AP or different APs 4 or more times.",Wireless Clients,Info
+Roaming,Client sticky roaming,The client is unable to roam.,Wireless Clients,Info
+Wireless Network,AP channel utilization too high,"Within 15 min, the percentage of channel utilization samples exceeding 70% is ≥ 80%.",AP,Warning
+Wireless Network,AP noise floor too high,"Within 15 min, the percentage of noise floor samples exceeding -85 dBm is ≥ 80%.",AP,Warning
+Wireless Network,AP wireless interference rate too high,"Within 15 min, the percentage of interference rate samples exceeding 50% is ≥ 80%.",AP,Warning
+Wireless Network,Client SNR exception,"Within 15 min, the percentage of SNR samples below 20 dB is ≥ 80%.",Wireless Clients,Info
+Wireless Network,Client negotiation rate exception,"Within 15 min, the percentage of abnormal negotiation rate samples is ≥ 80%.",Wireless Clients,Info
+Wired Network,Host routing entry overflow,Host routing entry overflow was detected.,Switch,Warning
+Wired Network,ARP table overflow,ARP table overflow was detected.,Switch,Warning
+Wired Network,Multicast table overflow was detected,Multicast table overflow was detected.,Switch,Warning
+Wired Network,Illegal multicast packet,Illegal multicast packet was detected.,Switch,Warning
+Wired Network,Switch port traffic too high,"Within 15 min, 80% of the port traffic rate samples exceed 90% of the maximum bandwidth of the port.",Switch,Warning
+Wired Network,Switch LAG Group member port load too different,"Within 15 min, the difference between the highest and lowest member port rates exceeds 50% in 80% of the samples.",Switch,Warning
+Wired Network,Switch port packet loss rate too high,"Within 15 min, 80% of packet loss rate samples of a single port exceed 10%.",Switch,Warning
+Wired Network,Storm control event,A storm control event occurred.,Switch,Warning
+Link,Loop detected,A loop was detected.,Switch,Critical
+Link,LACP convergence failure,LACP convergence failed.,Switch,Critical
+Link,Repeated address migrations,"Within 30 s, the same MAC address migrated between different ports in the same VLAN 10 times.",Switch,Warning
+Link,Switch port detects error packets,The port detected error packets.,Switch,Warning
+Link,Switch Port goes up/down frequently,"Within 1 min, the port up/down status changed 4 times or more.",Switch,Warning
+WAN & Services,DDNS service abnormal,DDNS service is abnormal.,Gateway,Warning
+WAN & Services,Gateway WAN port bandwidth utilization rate too high,"Within 15 min, 80% of WAN port traffic samples exceed 90% of the Bandwidth Control value or 90% of the WAN port physical bandwidth.",Gateway,Warning
+WAN & Services,Gateway WAN port packet loss rate too high,"Within 15 min, 80% of the WAN port packet loss rate samples exceed 10%.",Gateway,Warning
+WAN & Services,Gateway WAN port latency too high,"Within 15 min, 80% of the WAN port latency samples exceed 500 ms.",Gateway,Warning
+WAN & Services,VPN connection failure,VPN connection failed.,Gateway,Info
+Device Status,AP frequently offline,"Within 1 hour, the AP goes offline 2 or more times.",AP,Critical
+Device Status,APs on site going offline in batches,"When the total number of online APs is ≥ 6, the average number of APs going offline within 1 hour is ≥ 2, the percentage of offline APs is ≥ 60%, or the number of offline APs is ≥ 5.",AP,Critical
+Device Status,Gateway goes offline from the controller frequently,"Within 1 hour, the gateway goes offline 2 or more times.",Gateway,Critical
+Device Status,Gateway fan abnormal,Gateway fan is abnormal.,Gateway,Critical
+Device Status,AP CPU utilization rate too high,"Within 10 min, the percentage of CPU samples at or above 90% is ≥ 80%.",AP,Warning
+Device Status,Gateway CPU utilization rate too high,"Within 10 min, the percentage of CPU samples at 90% or higher is ≥ 80%.",Gateway,Warning
+Device Status,Switch goes offline frequently,"Within 1 hour, the switch goes offline 2 or more times.",Switch,Warning
+Device Status,Excessive PoE power,PoE power exceeds limit.,Switch,Warning
+Device Status,Switch CPU utilization rate too high,"Within 10 min, the percentage of CPU samples at 90% or higher is ≥ 80%.",Switch,Warning
+Device Status,Abnormal optical module DDM,The optical module has abnormal parameters.,Switch,Warning
+Security,Unauthorized log in from a gateway,"Within 10 min, an unauthorized user attempted to log in to the device via the serial port/TELNET/SSH/WEB.",Gateway,Warning
+Security,Gateway WAN or LAN port detected attack packets,Gateway WAN or LAN port detected attack packets.,Gateway,Warning
+Security,Unauthorized log in from a switch,"Within 10 min, an unauthorized user attempted to log in to the device via the serial port/TELNET/SSH/WEB 5 or more times.",Switch,Warning
