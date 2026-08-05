@@ -1,0 +1,41 @@
+# Environment variables
+.env
+
+# IDE setup
+.vscode/
+.github
+
+# Python cache
+__pycache__/
+.pytest_cache/
+
+# Log files
+*.log
+*.jsonl
+*.json
+
+# Virtual environment
+myvenv/
+venv/
+env/
+.venv/
+
+.csv
+.DS_Store
+.xlsx
+.xls
+
+# Python compiled files
+.__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+
+.idea/
+allure-results/
+image_comparison/
+logs/*
+trace
+
+.playwright-cli
