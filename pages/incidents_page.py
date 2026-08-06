@@ -78,3 +78,23 @@ class IncidentsPage(BasePage):
             self.log.error(f"Toggle state assertion failed: {e}")
             raise
         self.log.info(f"  ✔ PASS — toggle is {state}")
+
+    def edit_incident_level(self, incident_name: str, level: str):
+        self.log.info(f"Editing incident '{incident_name}' level to '{level}'")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        row.locator(".icon-name-table-icon-edit").click()
+                
+        
+        self.page.locator(".ant-select-selection-item > .level-text-wrap").click()
+        self.page.locator(f".ant-select-item-option-content > .level-text-wrap > .level-status.{level.lower()}").click()        
+        self.page.locator(".s-submit-part > .s-button.s-button-primary").click()                                                        
+
+    def assert_incident_level(self, incident_name: str, level: str):
+        self.log.info(f"Asserting incident '{incident_name}' level is '{level}'")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        try:
+            expect(row.locator("td").nth(4)).to_have_text(level)
+        except Exception as e:
+            self.log.error(f"Level assertion failed: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — level is '{level}'")

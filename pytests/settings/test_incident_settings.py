@@ -74,6 +74,7 @@ def test_ES2128455__abnormal_setting_filter(page: Page):
 
     log.info("=== test_ES2128455__abnormal_setting_filter PASSED ===")
     
+    
 @pytest.mark.testlink_id("ES2128456")
 @pytest.mark.BVT
 def test_ES2128456__abnormal_setting_disable_enable(page: Page):
@@ -90,6 +91,8 @@ def test_ES2128456__abnormal_setting_disable_enable(page: Page):
     log = get_logger()
     log.info("=== test_ES2128456__abnormal_setting_disable_enable START ===")
 
+    INCIDENT_NAME = "DHCP address pool exhausted"
+    
     login_page = LoginPage(page)
     login_page.navigate()
     login_page.sign_in()
@@ -103,16 +106,59 @@ def test_ES2128456__abnormal_setting_disable_enable(page: Page):
     # incidents_page.select_page_size(100)
 
     # Ensure known state before test — no toast assertion (idempotent, no click if already enabled)
-    incidents_page.toggle_incident("DHCP address pool exhausted", enable=True)    
+    incidents_page.toggle_incident(INCIDENT_NAME, enable=True)    
 
     # Disable incidents
-    incidents_page.toggle_incident("DHCP address pool exhausted", enable=False)
+    incidents_page.toggle_incident(INCIDENT_NAME, enable=False)
     incidents_page.assert_toast_message()
-    incidents_page.assert_incident_toggle_state("DHCP address pool exhausted", enabled=False)
+    incidents_page.assert_incident_toggle_state(INCIDENT_NAME, enabled=False)
     
     # Revert incidents back to enabled
-    incidents_page.toggle_incident("DHCP address pool exhausted", enable=True)
+    incidents_page.toggle_incident(INCIDENT_NAME, enable=True)
     incidents_page.assert_toast_message()
-    incidents_page.assert_incident_toggle_state("DHCP address pool exhausted", enabled=True)
+    incidents_page.assert_incident_toggle_state(INCIDENT_NAME, enabled=True)
 
     log.info("=== test_ES2128456__abnormal_setting_disable_enable PASSED ===")
+        
+
+@pytest.mark.testlink_id("ES2128457")
+@pytest.mark.BVT
+def test_ES2128457__abnormal_setting_edit(page: Page):
+    """
+    Summary:
+        Verify whether the alert level of an event edited on the Settings page is effective.
+        The test opens the edit dialog for "Client failed to obtain IP", changes its level to
+        "Critical", confirms the change, asserts the table reflects the new level, then reverts
+        back to the original "Warning" level.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128457__abnormal_setting_edit START ===")
+
+    INCIDENT_NAME = "Client failed to obtain IP"
+    
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    incidents_page = IncidentsPage(page)
+    incidents_page.go_to_settings()
+    incidents_page.select_page_size(100)
+
+    # Ensure known starting state before the test body runs
+    incidents_page.edit_incident_level(INCIDENT_NAME, "Warning")
+
+    # Edit level to Critical and assert
+    incidents_page.edit_incident_level(INCIDENT_NAME, "Critical")
+    incidents_page.assert_toast_message()
+    incidents_page.assert_incident_level(INCIDENT_NAME, "Critical")
+        
+    # Revert to original and assert
+    incidents_page.edit_incident_level(INCIDENT_NAME, "Warning")        
+    incidents_page.assert_toast_message()
+    incidents_page.assert_incident_level(INCIDENT_NAME, "Warning")
+
+    log.info("=== test_ES2128457__abnormal_setting_edit PASSED ===")
