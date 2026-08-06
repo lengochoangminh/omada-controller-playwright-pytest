@@ -98,3 +98,20 @@ class IncidentsPage(BasePage):
             self.log.error(f"Level assertion failed: {e}")
             raise
         self.log.info(f"  ✔ PASS — level is '{level}'")
+
+    def assert_row_count(self, expected: int):
+        self.log.info(f"Asserting {expected} incident rows are displayed")
+        all_rows = self.incidents_table.locator("tr").all()
+        # reuse same filter as assert_all_rows_have_level: 5 cells, non-empty incident name
+        rows = [
+            r for r in all_rows
+            if len(r.locator("td").all()) >= 5
+            and r.locator("td").nth(1).inner_text().strip()
+        ]
+        actual = len(rows)
+        try:
+            assert actual == expected, f"Expected {expected} rows but got {actual}"
+        except AssertionError as e:
+            self.log.error(f"Row count assertion failed: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — {actual} rows displayed")
