@@ -1,11 +1,10 @@
 from playwright.sync_api import Page, expect
-from utils.logger import get_logger
+from pages.base_page import BasePage
 
-class IncidentsPage:
+class IncidentsPage(BasePage):
 
     def __init__(self, page: Page):
-        self.page = page
-        self.log = get_logger()
+        super().__init__(page)
         self.settings_tab = page.get_by_text("Settings", exact=True)
         
         # =========== Incidents Table ===========
@@ -55,3 +54,27 @@ class IncidentsPage:
                 self.log.error(f"Level mismatch in row: {e}")
                 raise
         self.log.info(f"  ✔ PASS — all {len(rows)} rows have level '{level}'")
+
+    def toggle_incident(self, incident_name: str, enable: bool):
+        action = "Enabling" if enable else "Disabling"
+        self.log.info(f"{action} incident: {incident_name}")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        switch = row.locator(".ant-switch")
+        is_checked = switch.get_attribute("aria-checked") == "true"
+        if enable != is_checked:
+            switch.click()
+        else:
+            self.log.info(f"  Toggle already in desired state — skipping")
+
+    def assert_incident_toggle_state(self, incident_name: str, enabled: bool):
+        state = "enabled" if enabled else "disabled"
+        self.log.info(f"Asserting incident '{incident_name}' toggle is {state}")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        switch = row.locator(".ant-switch")
+        expected_aria = "true" if enabled else "false"
+        try:
+            expect(switch).to_have_attribute("aria-checked", expected_aria)
+        except Exception as e:
+            self.log.error(f"Toggle state assertion failed: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — toggle is {state}")

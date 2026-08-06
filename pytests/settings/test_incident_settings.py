@@ -4,6 +4,7 @@ from pytests.__init__ import *
 INCIDENTS_CSV = Path.cwd() / "test_data" / "incidents.csv"
 
 @pytest.mark.testlink_id("ES2128454")
+@pytest.mark.BVT
 def test_ES2128454__abnormal_setting_basic_check(page: Page):
     """
     Summary:
@@ -44,6 +45,7 @@ def test_ES2128454__abnormal_setting_basic_check(page: Page):
 
 
 @pytest.mark.testlink_id("ES2128455")
+@pytest.mark.BVT
 def test_ES2128455__abnormal_setting_filter(page: Page):
     """
     Summary:
@@ -71,3 +73,46 @@ def test_ES2128455__abnormal_setting_filter(page: Page):
         incidents_page.assert_all_rows_have_level(level)
 
     log.info("=== test_ES2128455__abnormal_setting_filter PASSED ===")
+    
+@pytest.mark.testlink_id("ES2128456")
+@pytest.mark.BVT
+def test_ES2128456__abnormal_setting_disable_enable(page: Page):
+    """
+    Summary:
+        Verify that abnormal events can be disabled and re-enabled in the Incidents > Settings tab.
+        The test toggles OFF the incidents "DHCP address pool exhausted", asserts the "Succeeded" toast and the disabled toggle state for each, then reverts both back to ON.
+        
+    TODO The missing parts will be implemented after the event simulation is completed
+        1. After Disable an exception event, trigger the corresponding event to verify that it will not appear on the Incident Analysis page.
+        2. After re-enabling the exception event, trigger the corresponding event again to verify that it can be displayed correctly on the Incident Analysis page.
+
+    """
+    log = get_logger()
+    log.info("=== test_ES2128456__abnormal_setting_disable_enable START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    incidents_page = IncidentsPage(page)
+    incidents_page.go_to_settings()
+    # incidents_page.select_page_size(100)
+
+    # Ensure known state before test — no toast assertion (idempotent, no click if already enabled)
+    incidents_page.toggle_incident("DHCP address pool exhausted", enable=True)    
+
+    # Disable incidents
+    incidents_page.toggle_incident("DHCP address pool exhausted", enable=False)
+    incidents_page.assert_toast_message()
+    incidents_page.assert_incident_toggle_state("DHCP address pool exhausted", enabled=False)
+    
+    # Revert incidents back to enabled
+    incidents_page.toggle_incident("DHCP address pool exhausted", enable=True)
+    incidents_page.assert_toast_message()
+    incidents_page.assert_incident_toggle_state("DHCP address pool exhausted", enabled=True)
+
+    log.info("=== test_ES2128456__abnormal_setting_disable_enable PASSED ===")
