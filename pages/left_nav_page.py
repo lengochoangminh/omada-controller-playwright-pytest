@@ -15,7 +15,12 @@ class LeftNavPage:
         self.incidents_menu = page.get_by_text("Incidents").first
 
     def switch_site_view(self):
-        self.log.info(f"Switching to site view: {os.getenv('SITE_NAME')}")
+        site_name = os.getenv("SITE_NAME")
+        # skip if the site is already selected (restored from session state)
+        if self.page.locator(f".ant-select-selection-item[title='{site_name}']").is_visible():
+            self.log.info(f"Already on site '{site_name}' — skipping switch")
+            return
+        self.log.info(f"Switching to site view: {site_name}")
         self.icon_name_select.click()
         self.target_site_option.click()
 

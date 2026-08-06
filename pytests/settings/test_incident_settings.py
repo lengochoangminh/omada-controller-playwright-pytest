@@ -40,13 +40,10 @@ def test_ES2128454__abnormal_setting_basic_check(page: Page):
             incident_level=row["incident_level"]
         )
 
-    log.info(f"=== test_sign_in_bvt PASSED ({len(rows)} incidents verified) ===")
-    
-    # page.wait_for_timeout(2000)  # Wait for 2 seconds
+    log.info(f"=== test_sign_in_bvt PASSED ({len(rows)} incidents verified) ===")    
 
 
 @pytest.mark.testlink_id("ES2128455")
-@pytest.mark.BVT
 def test_ES2128455__abnormal_setting_filter(page: Page):
     """
     Summary:

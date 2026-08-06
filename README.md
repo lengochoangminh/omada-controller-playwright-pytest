@@ -21,11 +21,11 @@ A **Playwright + pytest** end-to-end test automation framework for the **TP-Link
 ## Project Structure
 
 ```
-conftest.py              # Session-scoped fixtures: loads .env, inits logger
+conftest.py              # Session fixtures: loads .env, inits logger, creates auth state
 pytest.ini               # testpaths=pytests, markers defined here
 pages/                   # Page Object classes (one file per feature area)
-  login_page.py
-  left_nav_page.py
+  login_page.py          # Session-aware: skips login when auth is already valid
+  left_nav_page.py       # Session-aware: skips site switch when already selected
   incidents_page.py
 pytests/
   __init__.py            # Barrel import — all test files use: from pytests.__init__ import *
@@ -38,6 +38,7 @@ utils/
 scripts/
   extract_incidents.py   # Snapshot all incidents from the live page to CSV
 logs/                    # Auto-created at runtime, gitignored
+.auth/                   # Auth state file, auto-created at runtime, gitignored
 ```
 
 ---
@@ -73,9 +74,19 @@ PASSWORD=<admin-password>
 SITE_NAME=<site-name>
 ```
 
+## Session Management
+
+To avoid repeating the sign-in flow on every test, the framework caches the browser auth state once per run:
+
+1. `auth_state` fixture (session-scoped) logs in headlessly before any test, saves cookies + localStorage to `.auth/state.json`, then closes
+2. Every test context loads that file via `storage_state` in `browser_context_args`
+3. `LoginPage.sign_in()` waits up to 5 s for the login form — if it never appears (app redirected to dashboard), it skips sign-in
+4. `LeftNavPage.switch_site_view()` checks if the target site is already selected and skips the dropdown if so
+
+The auth file is deleted and recreated at the start of every session, so credentials are never stale. `.auth/` is gitignored.
+
 ---
 
-## Running Tests
 
 ```powershell
 # Run a single test file
@@ -184,20 +195,6 @@ Sample output:
 
 Use the `/generate-test` prompt in GitHub Copilot Chat to scaffold a new test file from a test case description. It will produce the test file, update the barrel import, scaffold any new page class, and create a CSV if the test is data-driven.
 
-
-### Core Functionality Testing
-- **Authentication**: Sign-in/Sign-up with email verification
-- **User Profile**: Profile editing, avatar upload, language preferences
-- **Security Settings**: Password reset, account locking, session management
-- **Two-Factor Authentication (2FA)**: Google Authenticator & Email-based 2FA
-- **Organization Management**: Create organizations, member invitations, role management
-- **Multi-Language Support**: US English, Spanish translations
-- **UI Features**: Dark mode support, subscription management
-- **Partner Program Integration**: Partner account management
-- **API Testing**: Backend validation alongside UI testing
-
-### Test Capabilities
-- **160+ Test Cases**: Covering core functionality (BVT) and advanced scenarios
 - **Page Object Model**: Maintainable, scalable test architecture
 - **Multi-Environment Support**: Testing across multiple environments (beta, staging, etc.)
 - **Parallel Execution**: Run tests concurrently (4+ parallel workers)

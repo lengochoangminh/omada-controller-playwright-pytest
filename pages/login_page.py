@@ -11,7 +11,7 @@ class LoginPage:
         self.log = get_logger()
         self.username_input = page.get_by_placeholder("Username / TP-Link ID")
         self.password_input = page.get_by_role("textbox", name="Password")
-        self.sign_in_button = page.get_by_role("link", name="Log in")
+        self.sign_in_button = page.get_by_role("link", name="Log in", exact=True).first
 
     def navigate(self):
         url = os.getenv("BASE_URL")
@@ -19,6 +19,12 @@ class LoginPage:
         self.page.goto(url)
 
     def sign_in(self):
+        # wait briefly for the login form; if it never appears, the session is already valid
+        try:
+            self.username_input.wait_for(state="visible", timeout=5000)
+        except Exception:
+            self.log.info("Session restored — skipping sign in")
+            return
         self.log.info(f"Signing in as {os.getenv('USERNAME')}")
         self.username_input.fill(os.getenv("USERNAME"))
         self.password_input.fill(os.getenv("PASSWORD"))
