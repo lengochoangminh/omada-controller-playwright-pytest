@@ -16,7 +16,16 @@ class LoginPage:
     def navigate(self):
         url = os.getenv("BASE_URL")
         self.log.info(f"Navigating to {url}")
-        self.page.goto(url)
+        for attempt in range(1, 3):
+            try:
+                self.page.goto(url)
+            except Exception:
+                pass  # goto throws on hard network failure; fall through to check
+            # Chromium error pages contain this text when the connection fails
+            if not self.page.get_by_text("Connection Failed").is_visible(timeout=2000):
+                return
+            self.log.warning(f"Connection failed — retrying ({attempt}/3)")
+        raise Exception(f"Failed to connect to {url} after 3 attempts")
 
     def sign_in(self):
         # wait briefly for the login form; if it never appears, the session is already valid

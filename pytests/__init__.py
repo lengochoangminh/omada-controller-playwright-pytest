@@ -8,7 +8,9 @@ from utils.catchmail import CatchMail
 
 from pages.login_page import LoginPage
 from pages.left_nav_page import LeftNavPage
-from pages.incidents_page import IncidentsPage
+from pages.incident_setting_page import IncidentSettingsPage
+from pages.incident_notification_page import IncidentNotificationPage
+from pages.incident_analysis_page import IncidentAnalysisPage
 
 from api.open_api import Open_API
 from api.eap_simulator import EapSimulator

@@ -24,7 +24,7 @@ def test_ES2128454__abnormal_setting_basic_check(page: Page):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    incidents_page = IncidentsPage(page)
+    incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
     incidents_page.select_page_size(100)
 
@@ -64,7 +64,7 @@ def test_ES2128455__abnormal_setting_filter(page: Page):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    incidents_page = IncidentsPage(page)
+    incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
 
     for level in ["Critical", "Error", "Warning", "Info"]:
@@ -101,7 +101,7 @@ def test_ES2128456__abnormal_setting_disable_enable(page: Page):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    incidents_page = IncidentsPage(page)
+    incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
     # incidents_page.select_page_size(100)
 
@@ -144,7 +144,7 @@ def test_ES2128457__abnormal_setting_edit(page: Page):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    incidents_page = IncidentsPage(page)
+    incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
     incidents_page.select_page_size(100)
 
@@ -185,7 +185,7 @@ def test_ES2128458__abnormal_setting_turn_page(page: Page):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    incidents_page = IncidentsPage(page)
+    incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
 
     # (page_size, expected_row_count)

@@ -159,3 +159,62 @@ class Open_API:
                 raise Exception(f"delete_incidents failed: {data.get('msg') or data.get('message')}")
 
         self.log.info(f"Deleted {len(payload['incidents'])} incident type(s) for site {site_id}")
+
+    # -------------------------------------------------------------------------
+    # Sites
+    # -------------------------------------------------------------------------
+
+    def create_site(
+        self,
+        name: str,
+        region: str,
+        time_zone: str,
+        scenario: str,
+        device_username: str,
+        device_password: str,
+        tag_ids: list[str] | None = None,
+        support_es: bool = False,
+        support_l2: bool = True,
+    ) -> str:
+        """Create a site and return its siteId."""
+        url = f"{self.base_url}/{self.omadac_id}/api/v2/sites"
+        payload = {
+            "name": name,
+            "region": region,
+            "timeZone": time_zone,
+            "scenario": scenario,
+            "deviceAccountSetting": {
+                "username": device_username,
+                "password": device_password,
+            },
+            "tagIds": tag_ids or [],
+            "supportES": support_es,
+            "supportL2": support_l2,
+        }
+
+        response = self.client.post(url, json=payload, headers=self._auth_headers())
+        response.raise_for_status()
+
+        data = response.json()
+        if data.get("errorCode") != 0:
+            raise Exception(f"create_site failed: {data.get('msg') or data.get('message')}")
+
+        site_id = data.get("result", {}).get("siteId")
+        if not site_id:
+            raise Exception("create_site response missing siteId")
+
+        self.log.info(f"Site created — siteId: {site_id}")
+        return site_id
+
+    def delete_site(self, site_id: str) -> None:
+        """Delete a site by its siteId."""
+        url = f"{self.base_url}/{self.omadac_id}/api/v2/sites/{site_id}"
+        response = self.client.request("DELETE", url, headers=self._auth_headers())
+        response.raise_for_status()
+
+        if response.content:
+            data = response.json()
+            if data.get("errorCode") != 0:
+                raise Exception(f"delete_site failed: {data.get('msg') or data.get('message')}")
+
+        self.log.info(f"Site deleted — siteId: {site_id}")
