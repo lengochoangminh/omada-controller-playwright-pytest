@@ -1,15 +1,24 @@
-import os
 import pytest
 from dotenv import load_dotenv
 from pathlib import Path
 from utils.logger import get_logger
 
+from pages.login_page import LoginPage
+
 ENV_FILE = Path(__file__).parent / ".env" / ".env.beta_use1"
 load_dotenv(dotenv_path=ENV_FILE, override=True)
 
 AUTH_FILE = Path(__file__).parent / ".auth" / "state.json"
+TRACE_DIR = Path(__file__).parent / "trace"
 
-
+def pytest_addoption(parser):
+    parser.addoption(
+        "--trace-mode",
+        action="store",
+        default="off",
+        help="Enable tracing: 'on' or 'off'",
+    )    
+    
 @pytest.fixture(scope="session", autouse=True)
 def init_logger():
     get_logger()
@@ -26,8 +35,7 @@ def auth_state(playwright):
         log.info("Deleted existing auth state")    
     browser = playwright.chromium.launch(headless=True)
     context = browser.new_context(ignore_https_errors=True)
-    page = context.new_page()
-    from pages.login_page import LoginPage
+    page = context.new_page()    
     login = LoginPage(page)
     login.navigate()
     login.sign_in()
@@ -40,3 +48,18 @@ def auth_state(playwright):
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args, auth_state):
     return {**browser_context_args, "ignore_https_errors": True, "storage_state": str(auth_state)}
+
+
+@pytest.fixture
+def page(context, request):
+    trace_on = request.config.getoption("--trace-mode", default="off").lower() == "on"
+    if trace_on:
+        context.tracing.start(screenshots=True, snapshots=True, sources=True)
+
+    page = context.new_page()
+    yield page
+    page.close()
+
+    if trace_on:
+        TRACE_DIR.mkdir(exist_ok=True)
+        context.tracing.stop(path=str(TRACE_DIR / f"{request.node.name}.zip"))

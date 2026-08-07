@@ -26,4 +26,5 @@ class LeftNavPage:
 
     def go_to_incidents(self):
         self.log.info("Navigating to Incidents")
+        self.incidents_menu.wait_for(state="visible")
         self.incidents_menu.click()

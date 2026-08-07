@@ -153,8 +153,9 @@ class Open_API:
         response = self.client.request("DELETE", url, json=payload, headers=headers)
         response.raise_for_status()
 
-        data = response.json()
-        if data.get("errorCode") != 0:
-            raise Exception(f"delete_incidents failed: {data.get('msg') or data.get('message')}")
+        if response.content:
+            data = response.json()
+            if data.get("errorCode") != 0:
+                raise Exception(f"delete_incidents failed: {data.get('msg') or data.get('message')}")
 
         self.log.info(f"Deleted {len(payload['incidents'])} incident type(s) for site {site_id}")
