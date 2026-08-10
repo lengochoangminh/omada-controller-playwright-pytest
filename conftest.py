@@ -30,9 +30,8 @@ def auth_state(playwright):
     log = get_logger()
     AUTH_FILE.parent.mkdir(exist_ok=True)
     log.info("Creating auth session...")
-    if AUTH_FILE.exists():
-        AUTH_FILE.unlink()
-        log.info("Deleted existing auth state")    
+    AUTH_FILE.unlink(missing_ok=True)
+    log.info("Deleted existing auth state")
     browser = playwright.chromium.launch(headless=True)
     context = browser.new_context(ignore_https_errors=True)
     page = context.new_page()    

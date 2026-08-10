@@ -31,6 +31,14 @@ class IncidentNotificationPage(BasePage):
         self.incident_level_error = page.locator("input[type='checkbox'][value='error']")
         self.incident_level_warning = page.locator("input[type='checkbox'][value='warning']")
         self.incident_level_info = page.locator("input[type='checkbox'][value='info']")
+
+        # ====== Aggregation Time ======
+        self.time_period_input = page.locator("#form_item_delay")
+        self.time_period_error = page.locator(".ant-form-item-explain-error")
+        
+        # ====== Buttons ======
+        self.apply_button = page.locator("a").filter(has_text="Apply")
+        self.cancel_button = page.locator("a").filter(has_text="Cancel")
         
 
     def go_to_notifications(self):
@@ -106,3 +114,20 @@ class IncidentNotificationPage(BasePage):
 
     def assert_incident_level_info(self, expected: bool):
         self._assert_checkbox(self.incident_level_info, "Level: Info", expected)
+
+    # ====== Aggregation Time ======
+    def enter_time_period(self, value: str):
+        self.log.info(f"Entering Time Period value: '{value}'")                
+        self.time_period_input.click()
+        self.time_period_input.clear()
+        self.time_period_input.fill(value)        
+        self.apply_button.click()
+
+    def assert_time_period_error(self, expected_message: str):
+        self.log.info(f"Asserting Time Period error: '{expected_message}'")
+        try:
+            expect(self.time_period_error).to_have_text(expected_message)
+        except Exception as e:
+            self.log.error(f"Assertion failed for Time Period error: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — error message: '{expected_message}'")                    

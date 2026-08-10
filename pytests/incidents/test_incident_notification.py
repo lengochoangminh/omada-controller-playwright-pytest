@@ -67,6 +67,53 @@ def test_ES2128466__abnormal_notification_default_display(page: Page):
             log.info(f"Cleaned up — deleted site '{SITE_NAME}' (siteId: {site_id})")
         api.close()
 
+@pytest.mark.testlink_id("ES2128464")
+@pytest.mark.BVT
+def test_ES2128464__abnormal_email_time(page: Page):
+    """
+    Summary:
+        Verify that the aggregation Time Period input field validation works correctly
+        by entering boundary/invalid values (0 and -1) and asserting that the error
+        message "Enter a number ranging from 1 to 9999." is displayed for each.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128464__abnormal_email_time START ===")
+    
+    invalid_time_period = {
+        "0": "Enter a number ranging from 1 to 9999.",
+        "-1": "Enter a number ranging from 1 to 9999.",
+        "10000": "Enter a number ranging from 1 to 9999.",
+        "999999999999": "Enter a number ranging from 1 to 9999.",
+        "1.5": "Invalid integer.",
+        "abc": "Invalid integer.",
+        "@#$%": "Invalid integer.",
+        "60abc / 六十": "Invalid integer.",
+        " ": "Invalid integer.",        
+        "1e2": "Invalid integer."                        
+    }
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    notification_page = IncidentNotificationPage(page)
+    notification_page.go_to_notifications()    
+
+    for value, expected_error in invalid_time_period.items():
+        notification_page.enter_time_period(value)
+        notification_page.assert_time_period_error(expected_error)
+        
+    valid_time_period = [1, 50, 60, 9999]
+    for value in valid_time_period:
+        notification_page.enter_time_period(str(value))
+        notification_page.assert_toast_message("Succeeded")
+
+    log.info("=== test_ES2128464__abnormal_email_time PASSED ===")
+    
 @pytest.mark.testlink_id("ES2128459")
 @pytest.mark.BVT
 def test_ES2128459__abnormal_email_bvt(page: Page):
@@ -151,4 +198,4 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         eap_simulator_api.set_common_mode()
         page.wait_for_timeout(5000)
         eap_simulator_api.close()
-        log.info("=== test_ES2128459__abnormal_email_bvt END ===")
+        log.info("=== test_ES2128459__abnormal_email_bvt END ===")    

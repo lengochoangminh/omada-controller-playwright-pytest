@@ -9,8 +9,8 @@ class Open_API:
     def __init__(self, username: str | None = None, password: str | None = None):
         self.log = get_logger()
         self.base_url = os.getenv("BASE_URL", "https://127.0.0.1:8043")
-        self.username = username or os.getenv("USERNAME")
-        self.password = password or os.getenv("PASSWORD")
+        self.username = username or os.getenv("OPEN_API_USERNAME")
+        self.password = password or os.getenv("OPEN_API_PASSWORD")
 
         self.omadac_id: str | None = None
         self.token: str | None = None
