@@ -1,5 +1,6 @@
 from playwright.sync_api import Page, Locator, expect
 from pages.base_page import BasePage
+from api.open_api import Open_API
 
 
 class IncidentNotificationPage(BasePage):
@@ -8,6 +9,9 @@ class IncidentNotificationPage(BasePage):
         super().__init__(page)
         self.notifications_tab = page.locator("//span[@class='tab-bar-title' and text()='Notification']")
 
+        # ====== Notifications Settings ======
+        self.aggregate_alert_emails = page.locator("#form_item_delayEnable")
+        
         # ====== Incident Objects ======
         self.incident_object_gateway = page.locator("input[type='checkbox'][value='gateway']")
         self.incident_object_switch = page.locator("input[type='checkbox'][value='switch']")
@@ -45,6 +49,61 @@ class IncidentNotificationPage(BasePage):
         self.log.info("Opening Notification tab")
         self.notifications_tab.click()
 
+    @property
+    def _all_checkboxes(self) -> list:
+        return [
+            (self.incident_object_gateway, "Gateway"),
+            (self.incident_object_switch, "Switch"),
+            (self.incident_object_ap, "AP"),
+            (self.incident_object_wired_client, "Wired Client"),
+            (self.incident_object_wireless_client, "Wireless Client"),
+            (self.incident_category_access, "Category: Access"),
+            (self.incident_category_authentication, "Category: Authentication"),
+            (self.incident_category_roaming, "Category: Roaming"),
+            (self.incident_category_wireless_network, "Category: Wireless Network"),
+            (self.incident_category_wired_network, "Category: Wired Network"),
+            (self.incident_category_link, "Category: Link"),
+            (self.incident_category_wan_and_services, "Category: WAN and Services"),
+            (self.incident_category_device_status, "Category: Device Status"),
+            (self.incident_category_security, "Category: Security"),
+            (self.incident_level_critical, "Level: Critical"),
+            (self.incident_level_error, "Level: Error"),
+            (self.incident_level_warning, "Level: Warning"),
+            (self.incident_level_info, "Level: Info"),
+        ]
+
+    def check_all_incidents(self):
+        self.log.info("Checking all     Incident Objects, Categories, and Levels")
+        for locator, label in self._all_checkboxes:
+            if not locator.is_checked():
+                self.log.info(f"  Checking '{label}'")
+                locator.check(force=True)
+            else:
+                self.log.info(f"  '{label}' already checked — skipping")
+
+    def uncheck_all_incidents(self):
+        self.log.info("Unchecking all Incident Objects, Categories, and Levels")
+        for locator, label in self._all_checkboxes:
+            if locator.is_checked():
+                self.log.info(f"  Unchecking '{label}'")
+                locator.uncheck(force=True)
+            else:
+                self.log.info(f"  '{label}' already unchecked — skipping")
+                
+    def check_incident_object(self, incident_object: Locator, label: str = ""):
+        if not incident_object.is_checked():
+            self.log.info(f"  Checking '{label or incident_object}'")
+            incident_object.check(force=True)
+        else:
+            self.log.info(f"  '{label or incident_object}' already checked — skipping")
+                        
+    def uncheck_incident_object(self, incident_object: Locator, label: str = ""):
+        if incident_object.is_checked():
+            self.log.info(f"  Unchecking '{label or incident_object}'")
+            incident_object.uncheck(force=True)
+        else:
+            self.log.info(f"  '{label or incident_object}' already unchecked — skipping")
+                
     def _assert_checkbox(self, locator: Locator, label: str, expected: bool) -> None:
         state = "checked" if expected else "unchecked"
         self.log.info(f"Asserting '{label}' is {state}")
@@ -131,3 +190,41 @@ class IncidentNotificationPage(BasePage):
             self.log.error(f"Assertion failed for Time Period error: {e}")
             raise
         self.log.info(f"  ✔ PASS — error message: '{expected_message}'")                    
+        
+    # ====== Set incident notification info (Open API) ======
+
+    def enable_all_incidents_via_api(self, site_id: str) -> None:
+        self.log.info("Enabling all incident objects, categories, and levels via Open API")
+        with Open_API() as api:
+            api.set_anomaly_notification(
+                site_id=site_id,
+                alert_email_enable=True,
+                delay_enable=False,
+                delay=1,
+                event_object_type={
+                    "gateway": True,
+                    "switch": True,
+                    "ap": True,
+                    "wiredClient": True,
+                    "wirelessClient": True,
+                },
+                event_category={
+                    "access": True,
+                    "authentication": True,
+                    "roaming": True,
+                    "wirelessNetwork": True,
+                    "wiredNetwork": True,
+                    "link": True,
+                    "wanAndServices": True,
+                    "deviceStatus": True,
+                    "security": True,
+                },
+                event_level={
+                    "critical": True,
+                    "error": True,
+                    "warning": True,
+                    "info": True,
+                },
+            )
+        self.log.info("  ✔ All incidents enabled via Open API")
+    

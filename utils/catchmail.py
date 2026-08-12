@@ -18,7 +18,7 @@ class CatchMail:
     BASE_URL = "https://api.catchmail.io/api/v1"
 
     def __init__(self, email_address: str) -> None:
-        self.email_address = email_address
+        self.email_address = email_address        
 
     @staticmethod
     def _sanitize_email(value: str) -> str:
@@ -137,10 +137,10 @@ class CatchMail:
         doc = html.fromstring(email_body)
         return text in doc.text_content()
 
-    """
-    Example regex pattern for extracting a URL from the email body:
-        r'(https://\w+-id-\w+\.tplinkcloud\.com[^"]+)'
-    """    
+    
+    # Example regex pattern for extracting a URL from the email body:
+    #    r'(https://\w+-id-\w+\.tplinkcloud\.com[^"]+)'
+    
     @staticmethod
     def get_link_by_regex_pattern(email_body: str, pattern: str) -> str:
         match = re.search(pattern, email_body, flags=re.DOTALL)
@@ -164,9 +164,22 @@ class CatchMail:
             return None
         return node[0].get("href")
 
-
+    def delete_all_emails(self) -> None:        
+        safe_address = self._sanitize_email(self.email_address)
+        for email in self.get_all_emails():
+            email_id = self._sanitize_id(str(email.get("id") or ""))
+            if email_id:
+                requests.delete(
+                    f"{self.BASE_URL}/message/{email_id}",
+                    params={"mailbox": safe_address},
+                )
+            
 if __name__ == "__main__":
-    helper = CatchMail("us_random_2247074668@catchmail.io")
-    email_id, email_subject, body_html = helper.get_latest_email()
-    print(f"Subject: {body_html}")
-    print(helper.get_link_by_text(body_html, "Accept Invitation"))
+    
+    helper = CatchMail("omada_controller_qa@catchmail.io")
+    
+    # email_id, email_subject, body_html = helper.get_latest_email()
+    # print(f"Subject: {body_html}")
+    # print(helper.get_link_by_text(body_html, "Accept Invitation"))
+    
+    helper.delete_all_emails()

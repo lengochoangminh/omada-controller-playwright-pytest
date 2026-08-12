@@ -37,3 +37,13 @@ class IncidentAnalysisPage(BasePage):
             if len(r.locator("td").all()) >= 5
             and r.locator("td").nth(1).inner_text().strip()
         ])
+
+    def assert_incident_name_visible(self, incident_name: str):
+        self.log.info(f"Asserting incident '{incident_name}' is visible in the table")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        try:
+            expect(row).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — '{incident_name}' not found in table: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — '{incident_name}' is displayed")

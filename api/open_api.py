@@ -125,6 +125,22 @@ class Open_API:
 
         return result
 
+    def modify_incident_setting(self, site_id: str, anomaly_code: str, enable: bool) -> None:
+        """Enable or disable a single incident event type for a site (PATCH)."""
+        url = f"{self.base_url}/openapi/v1/{self.omadac_id}/sites/{site_id}/anomaly/setting/modify"
+        payload = {"anomalyCode": anomaly_code, "enable": enable}
+
+        response = self.client.patch(url, json=payload, headers=self._auth_headers())
+        response.raise_for_status()
+
+        if response.content:
+            data = response.json()
+            if data.get("errorCode") != 0:
+                raise Exception(f"modify_incident_setting failed: {data.get('msg') or data.get('message')}")
+
+        state = "enabled" if enable else "disabled"
+        self.log.info(f"Incident {anomaly_code} {state} for site {site_id}")
+
     def delete_incidents(
         self,
         site_id: str,
@@ -159,6 +175,62 @@ class Open_API:
                 raise Exception(f"delete_incidents failed: {data.get('msg') or data.get('message')}")
 
         self.log.info(f"Deleted {len(payload['incidents'])} incident type(s) for site {site_id}")
+        
+    def set_anomaly_notification(
+        self,
+        site_id: str,
+        alert_email_enable: bool = True,
+        delay_enable: bool = False,
+        delay: int = 1,
+        event_object_type: dict | None = None,
+        event_category: dict | None = None,
+        event_level: dict | None = None,
+    ) -> None:
+        """Update anomaly notification settings for a site (PATCH)."""
+        url = f"{self.base_url}/openapi/v1/{self.omadac_id}/sites/{site_id}/anomaly/notification"
+        payload = {
+            "alertEmailSetting": {
+                "alertEmailEnable": alert_email_enable,
+                "delayEnable": delay_enable,
+                "delay": delay,
+            },
+            "email": {
+                "eventObjectType": event_object_type or {
+                    "gateway": True,
+                    "switch": True,
+                    "ap": True,
+                    "wiredClient": True,
+                    "wirelessClient": True,
+                },
+                "eventCategory": event_category or {
+                    "access": True,
+                    "authentication": True,
+                    "roaming": True,
+                    "wirelessNetwork": True,
+                    "wiredNetwork": True,
+                    "link": True,
+                    "wanAndServices": True,
+                    "deviceStatus": True,
+                    "security": True,
+                },
+                "eventLevel": event_level or {
+                    "critical": True,
+                    "error": True,
+                    "warning": True,
+                    "info": True,
+                },
+            },
+        }
+
+        response = self.client.patch(url, json=payload, headers=self._auth_headers())
+        response.raise_for_status()
+
+        if response.content:
+            data = response.json()
+            if data.get("errorCode") != 0:
+                raise Exception(f"set_anomaly_notification failed: {data.get('msg') or data.get('message')}")
+
+        self.log.info(f"Anomaly notification settings updated for site {site_id}")    
 
     # -------------------------------------------------------------------------
     # Sites
