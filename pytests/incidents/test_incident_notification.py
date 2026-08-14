@@ -19,7 +19,6 @@ def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
         raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
     log.info(f"  ✔ PASS — {row_count} unresolved incidents found")
 
-
 def _run_notification_filter_test(page: Page, apply_filter_fn):
     """Shared setup, trigger, and assertion logic for notification filter suppression tests."""
     log = get_logger()
@@ -77,7 +76,7 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
         eap_simulator_api.set_common_mode()
         page.wait_for_timeout(5000)
         eap_simulator_api.close()
-        
+           
 @pytest.mark.testlink_id("ES2128459")
 @pytest.mark.BVT
 def test_ES2128459__abnormal_email_bvt(page: Page):
@@ -148,7 +147,55 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         page.wait_for_timeout(5000)
         eap_simulator_api.close()
         log.info("=== test_ES2128459__abnormal_email_bvt END ===")
-  
+
+@pytest.mark.testlink_id("ES2128464")
+@pytest.mark.BVT
+def test_ES2128464__abnormal_email_time(page: Page):
+    """    
+    Verified that the aggregation time input field validation works correctly
+        The input field only accepts integers within the valid range        
+    """
+    log = get_logger()
+    log.info("=== test_ES2128464__abnormal_email_time START ===")
+    
+    invalid_time_period = {
+        "0": "Enter a number ranging from 1 to 9999.",
+        "-1": "Enter a number ranging from 1 to 9999.",
+        "10000": "Enter a number ranging from 1 to 9999.",
+        "999999999999": "Enter a number ranging from 1 to 9999.",
+        "1.5": "Invalid integer.",
+        "abc": "Invalid integer.",
+        "@#$%": "Invalid integer.",
+        "60abc / 六十": "Invalid integer.",
+        " ": "Invalid integer.",        
+        "1e2": "Invalid integer."                        
+    }
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    notification_page = IncidentNotificationPage(page)
+    notification_page.go_to_notifications()  
+    
+    if not notification_page.aggregate_alert_emails.is_checked():
+        notification_page.aggregate_alert_emails.click()      
+
+    for value, expected_error in invalid_time_period.items():
+        notification_page.enter_time_period(value)
+        notification_page.assert_time_period_error(expected_error)
+        
+    valid_time_period = [1, 50, 9999, 60]
+    for value in valid_time_period:
+        notification_page.enter_time_period(str(value))
+        notification_page.assert_toast_message("Succeeded")
+
+    log.info("=== test_ES2128464__abnormal_email_time PASSED ===")   
+
 @pytest.mark.testlink_id("ES2128466")
 @pytest.mark.BVT
 def test_ES2128466__abnormal_notification_default_display(page: Page):
@@ -216,7 +263,7 @@ def test_ES2128466__abnormal_notification_default_display(page: Page):
             api.delete_site(new_site_id)
             log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
         api.close()
-
+              
 @pytest.mark.testlink_id("ES2128461")
 @pytest.mark.BVT
 def test_ES2128461__abnormal_email_object(page: Page):
@@ -236,54 +283,6 @@ def test_ES2128461__abnormal_email_object(page: Page):
 
     _run_notification_filter_test(page, uncheck_switch)
     log.info("=== test_ES2128461__abnormal_email_object PASSED ===")
-
-@pytest.mark.testlink_id("ES2128464")
-@pytest.mark.BVT
-def test_ES2128464__abnormal_email_time(page: Page):
-    """    
-    Verified that the aggregation time input field validation works correctly
-        The input field only accepts integers within the valid range        
-    """
-    log = get_logger()
-    log.info("=== test_ES2128464__abnormal_email_time START ===")
-    
-    invalid_time_period = {
-        "0": "Enter a number ranging from 1 to 9999.",
-        "-1": "Enter a number ranging from 1 to 9999.",
-        "10000": "Enter a number ranging from 1 to 9999.",
-        "999999999999": "Enter a number ranging from 1 to 9999.",
-        "1.5": "Invalid integer.",
-        "abc": "Invalid integer.",
-        "@#$%": "Invalid integer.",
-        "60abc / 六十": "Invalid integer.",
-        " ": "Invalid integer.",        
-        "1e2": "Invalid integer."                        
-    }
-
-    login_page = LoginPage(page)
-    login_page.navigate()
-    login_page.sign_in()
-
-    left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view()
-    left_nav_page.go_to_incidents()
-
-    notification_page = IncidentNotificationPage(page)
-    notification_page.go_to_notifications()  
-    
-    if not notification_page.aggregate_alert_emails.is_checked():
-        notification_page.aggregate_alert_emails.click()      
-
-    for value, expected_error in invalid_time_period.items():
-        notification_page.enter_time_period(value)
-        notification_page.assert_time_period_error(expected_error)
-        
-    valid_time_period = [1, 50, 9999, 60]
-    for value in valid_time_period:
-        notification_page.enter_time_period(str(value))
-        notification_page.assert_toast_message("Succeeded")
-
-    log.info("=== test_ES2128464__abnormal_email_time PASSED ===")   
 
 @pytest.mark.testlink_id("ES2128462")
 @pytest.mark.BVT
@@ -326,8 +325,29 @@ def test_ES2128463__abnormal_email_level(page: Page):
         n.uncheck_incident_object(n.incident_level_info)
 
     _run_notification_filter_test(page, uncheck_all_levels)
-    log.info("=== test_ES2128463__abnormal_email_level PASSED ===")
+    log.info("=== test_ES2128463__abnormal_email_level PASSED ===")    
+               
+@pytest.mark.testlink_id("ES2128465")
+@pytest.mark.BVT
+def test_ES2128465__abnormal_email_multiple_configuration(page: Page):
+    """
+    Verify the effectiveness of multiple configuration item combinations
+        Configure for Incident Notification to not receive the notification for Switch event by unchecking the following: Object = Switch | Category = Security | Level = Critical
+        Trigger Switch & Gateway events
+        Emails are sent only for incidents event of Gateway.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128465__abnormal_email_multiple_configuration START ===")
+
+    def uncheck_switch_events(n):        
+        n.uncheck_incident_object(n.incident_object_switch)        
+        n.uncheck_incident_object(n.incident_category_security)        
+        n.uncheck_incident_object(n.incident_level_critical)        
+
+    _run_notification_filter_test(page, uncheck_switch_events)
     
+    log.info("=== test_ES2128465__abnormal_email_multiple_configuration PASSED ===")
+
 @pytest.mark.testlink_id("ES2128467")
 @pytest.mark.BVT
 def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
@@ -388,24 +408,3 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
         eap_simulator_api.close()
 
         incident_notification_page.enable_all_notifications_via_api(default_site_id)
-               
-@pytest.mark.testlink_id("ES2128465")
-@pytest.mark.BVT
-def test_ES2128465__abnormal_email_multiple_configuration(page: Page):
-    """
-    Verify the effectiveness of multiple configuration item combinations
-        Configure for Incident Notification to not receive the notification for Switch event by unchecking the following: Object = Switch | Category = Security | Level = Critical
-        Trigger Switch & Gateway events
-        Emails are sent only for incidents event of Gateway.
-    """
-    log = get_logger()
-    log.info("=== test_ES2128465__abnormal_email_multiple_configuration START ===")
-
-    def uncheck_switch_events(n):        
-        n.uncheck_incident_object(n.incident_object_switch)        
-        n.uncheck_incident_object(n.incident_category_security)        
-        n.uncheck_incident_object(n.incident_level_critical)        
-
-    _run_notification_filter_test(page, uncheck_switch_events)
-    
-    log.info("=== test_ES2128465__abnormal_email_multiple_configuration PASSED ===")

@@ -52,6 +52,36 @@ class IncidentAnalysisPage(BasePage):
             raise
         self.log.info(f"  ✔ PASS — '{incident_name}' is displayed")
 
+    def assert_status_tab_selected(self, status: str):
+        self.log.info(f"Asserting status tab '{status}' is selected by default")
+        active_tab = self.page.locator(f"//*[@class='ant-radio-button ant-radio-button-checked']/following-sibling::span[text()='{status}']")
+        try:
+            expect(active_tab).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — status tab '{status}' is not selected: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — '{status}' tab is selected")
+
+    def assert_date_picker_selected(self, value: str):
+        self.log.info(f"Asserting date picker option '{value}' is selected by default")
+        active_btn = self.page.locator(".config-date-picker .active, .date-picker-btn.active, button.active").filter(has_text=value)
+        try:
+            expect(active_btn).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — date picker option '{value}' is not active: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — date picker '{value}' is selected")
+
+    def assert_category_group_selected(self, category: str):
+        self.log.info(f"Asserting category group '{category}' is selected by default")
+        active_card = self.page.locator(".category-group > .selected > .content > span.text")
+        try:
+            expect(active_card).to_have_text(category)
+        except Exception as e:
+            self.log.error(f"Assertion failed — category group '{category}' is not selected: {e}")
+            raise
+        self.log.info(f"  ✔ PASS — category group '{category}' is selected")
+
     def delete_today_incidents(self, site_id: str) -> None:
         """Delete all incidents recorded today for the given site via Open API."""
         now = datetime.now(timezone.utc)

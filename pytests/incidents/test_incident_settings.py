@@ -1,4 +1,3 @@
-
 from pytests.__init__ import *
 
 INCIDENTS_CSV = Path.cwd() / "test_data" / "incidents.csv"
