@@ -17,7 +17,26 @@ def pytest_addoption(parser):
         action="store",
         default="off",
         help="Enable tracing: 'on' or 'off'",
-    )    
+    )
+    parser.addoption(
+        "--testlink-id",
+        action="store",
+        default=None,
+        help="Run only the test with this TestLink ID",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    tid = getattr(config.option, "testlink_id", None)
+    if not tid:
+        return
+    selected = [
+        i for i in items
+        if any(m.args and m.args[0] == tid for m in i.iter_markers("testlink_id"))
+    ]
+    deselected = [i for i in items if i not in selected]
+    config.hook.pytest_deselected(items=deselected)
+    items[:] = selected
     
 @pytest.fixture(scope="session", autouse=True)
 def init_logger():

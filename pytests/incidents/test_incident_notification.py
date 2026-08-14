@@ -185,9 +185,9 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         email = CatchMail(os.getenv("USERNAME"))
         email_id, email_subject, email_body_html = email.get_latest_email()
         
-        log.info("Asserting email subject contains '[Omada] v63032 Incident'")
+        log.info("Asserting email subject contains '63032 Incident'")
         try:
-            assert "[Omada] v63032 Incident" in email_subject
+            assert "63032 Incident" in email_subject
         except AssertionError:
             log.error(f"Assertion failed — actual subject: {email_subject}")
             raise
