@@ -193,7 +193,7 @@ class IncidentNotificationPage(BasePage):
         
     # ====== Set incident notification info (Open API) ======
 
-    def enable_all_incidents_via_api(self, site_id: str) -> None:
+    def enable_all_notifications_via_api(self, site_id: str) -> None:
         self.log.info("Enabling all incident objects, categories, and levels via Open API")
         with Open_API() as api:
             api.set_anomaly_notification(

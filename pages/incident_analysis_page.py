@@ -1,4 +1,8 @@
+from datetime import datetime, timezone
+
 from playwright.sync_api import Page, expect
+
+from api.open_api import Open_API
 from pages.base_page import BasePage
 
 class IncidentAnalysisPage(BasePage):
@@ -47,3 +51,18 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — '{incident_name}' not found in table: {e}")
             raise
         self.log.info(f"  ✔ PASS — '{incident_name}' is displayed")
+
+    def delete_today_incidents(self, site_id: str) -> None:
+        """Delete all incidents recorded today for the given site via Open API."""
+        now = datetime.now(timezone.utc)
+        start_time = int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        end_time = int(now.timestamp() * 1000)
+
+        self.log.info("Cleaning up today's incidents via API before proceeding with the test")
+        with Open_API() as open_api:
+            incidents = open_api.get_incidents(site_id, start_time, end_time)
+            if incidents:
+                self.log.info(f"Found {len(incidents)} incident type(s) — deleting...")
+                open_api.delete_incidents(site_id, start_time, end_time, incidents)
+            else:
+                self.log.info("No incidents found for today — skipping delete")
