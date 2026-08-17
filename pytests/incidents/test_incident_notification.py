@@ -17,7 +17,7 @@ def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
         incident_analysis_page.filter_by_status("Unresolved")
     else:
         raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
-    log.info(f"  ✔ PASS — {row_count} unresolved incidents found")
+    log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
 
 def _run_notification_filter_test(page: Page, apply_filter_fn):
     """Shared setup, trigger, and assertion logic for notification filter suppression tests."""
@@ -132,7 +132,7 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         except AssertionError:
             log.error(f"Assertion failed — actual subject: {email_subject}")
             raise
-        log.info("  ✔ PASS")
+        log.info("  ✅ PASS")
 
         log.info("Asserting email body contains 'Loop detected'")
         try:
@@ -140,7 +140,7 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         except AssertionError:
             log.error("Assertion failed — 'Loop detected' not found in email body")
             raise
-        log.info("  ✔ PASS")
+        log.info("  ✅ PASS")
                 
     finally:
         eap_simulator_api.set_common_mode()
@@ -339,14 +339,19 @@ def test_ES2128465__abnormal_email_multiple_configuration(page: Page):
     log = get_logger()
     log.info("=== test_ES2128465__abnormal_email_multiple_configuration START ===")
 
-    def uncheck_switch_events(n):        
-        n.uncheck_incident_object(n.incident_object_switch)        
-        n.uncheck_incident_object(n.incident_category_security)        
-        n.uncheck_incident_object(n.incident_level_critical)        
+    try:
+        def uncheck_switch_events(n):        
+            n.uncheck_incident_object(n.incident_object_switch)        
+            n.uncheck_incident_object(n.incident_category_security)        
+            n.uncheck_incident_object(n.incident_level_critical)        
 
-    _run_notification_filter_test(page, uncheck_switch_events)
-    
-    log.info("=== test_ES2128465__abnormal_email_multiple_configuration PASSED ===")
+        _run_notification_filter_test(page, uncheck_switch_events)
+        
+        log.info("=== test_ES2128465__abnormal_email_multiple_configuration PASSED ===")
+    finally:
+        # ==== Enable all incidents via API before proceeding with the test ====
+        incident_notification_page = IncidentNotificationPage(page)
+        incident_notification_page.enable_all_notifications_via_api(default_site_id)    
 
 @pytest.mark.testlink_id("ES2128467")
 @pytest.mark.BVT

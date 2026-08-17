@@ -14,7 +14,7 @@ class IncidentAnalysisPage(BasePage):
         
         self.select_all_checkbox = page.locator("thead .ant-checkbox-input")
         self.batch_delete_btn = page.get_by_text("Batch Delete")
-        self.confirm_ok_btn = page.get_by_text("Confirm")
+        self.confirm_ok_btn = page.get_by_text("Confirm")                
         
     def go_to_incident_analysis(self):
         self.log.info("Opening Incident Analysis tab")
@@ -28,6 +28,14 @@ class IncidentAnalysisPage(BasePage):
         self.log.info("Selecting all table rows")
         self.select_all_checkbox.check()
 
+    def select_category_group(self, category_group: str):
+        self.log.info(f"Selecting category group {category_group}")
+        self.page.locator(".category-group > div > .content > span.text").get_by_text(category_group).click()
+
+    def select_sub_category_group(self, sub_category_group: str):
+        self.log.info(f"Selecting sub-category group {sub_category_group}")
+        self.page.locator(".subcategory-title").get_by_text(sub_category_group).click()
+                
     def batch_delete(self):
         self.log.info("Clicking Batch Delete")
         self.batch_delete_btn.click()
@@ -35,12 +43,8 @@ class IncidentAnalysisPage(BasePage):
         self.confirm_ok_btn.click()
         
     def get_row_count(self) -> int:
-        all_rows = self.incidents_table.locator("tr").all()
-        return len([
-            r for r in all_rows
-            if len(r.locator("td").all()) >= 5
-            and r.locator("td").nth(1).inner_text().strip()
-        ])
+        all_rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
+        return all_rows.__len__()
 
     def assert_incident_name_visible(self, incident_name: str):
         self.log.info(f"Asserting incident '{incident_name}' is visible in the table")
@@ -50,7 +54,7 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — '{incident_name}' not found in table: {e}")
             raise
-        self.log.info(f"  ✔ PASS — '{incident_name}' is displayed")
+        self.log.info(f"  ✅ PASS — '{incident_name}' is displayed")
 
     def assert_status_tab_selected(self, status: str):
         self.log.info(f"Asserting status tab '{status}' is selected by default")
@@ -60,7 +64,7 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — status tab '{status}' is not selected: {e}")
             raise
-        self.log.info(f"  ✔ PASS — '{status}' tab is selected")
+        self.log.info(f"  ✅ PASS — '{status}' tab is selected")
 
     def assert_date_picker_selected(self, value: str):
         self.log.info(f"Asserting date picker option '{value}' is selected by default")
@@ -70,7 +74,7 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — date picker option '{value}' is not active: {e}")
             raise
-        self.log.info(f"  ✔ PASS — date picker '{value}' is selected")
+        self.log.info(f"  ✅ PASS — date picker '{value}' is selected")
 
     def assert_category_group_selected(self, category: str):
         self.log.info(f"Asserting category group '{category}' is selected by default")
@@ -80,7 +84,41 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — category group '{category}' is not selected: {e}")
             raise
-        self.log.info(f"  ✔ PASS — category group '{category}' is selected")
+        self.log.info(f"  ✅ PASS — category group '{category}' is selected")
+
+    def assert_category_groups_order(self, expected_categories: list):
+        self.log.info(f"Asserting {len(expected_categories)} category groups are displayed in order")
+        category_labels = self.page.locator(".category-group > div > .content > span.text")
+        try:
+            expect(category_labels).to_have_count(len(expected_categories))
+            for i, expected in enumerate(expected_categories):
+                expect(category_labels.nth(i)).to_have_text(expected)
+        except Exception as e:
+            self.log.error(f"Assertion failed — category groups mismatch: {e}")
+            raise
+        self.log.info("  ✅ PASS — all category groups displayed in correct order")
+
+    def assert_category_group_count(self, category: str, expected_count: int):
+        self.log.info(f"Asserting category group '{category}' has incident count {expected_count}")
+        count_locator = self.page.locator(
+            f"//div[@class='category-group']//div[@class='content']/span[text()='{category}']/following-sibling::span"
+        )
+        try:
+            expect(count_locator).to_have_text(str(expected_count))
+        except Exception as e:
+            self.log.error(f"Assertion failed — '{category}' count mismatch: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — '{category}' has incident count {expected_count}")
+        
+    def assert_root_cause_analysis_displayed(self, expected_root_cause: str):
+        self.log.info(f"Asserting root cause analysis displays '{expected_root_cause}'")
+        root_cause_locator = self.page.locator(".content-body").get_by_text(expected_root_cause)
+        try:
+            expect(root_cause_locator).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — root cause analysis mismatch: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — root cause analysis displays '{expected_root_cause}'")
 
     def delete_today_incidents(self, site_id: str) -> None:
         """Delete all incidents recorded today for the given site via Open API."""

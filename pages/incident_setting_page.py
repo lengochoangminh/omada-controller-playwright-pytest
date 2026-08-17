@@ -37,7 +37,7 @@ class IncidentSettingsPage(BasePage):
         except AssertionError as e:
             self.log.error(f"Row count assertion failed: {e}")
             raise
-        self.log.info(f"  ✔ PASS — {actual} rows displayed")    
+        self.log.info(f"  ✅ PASS — {actual} rows displayed")    
         
     def select_page_size(self, size: int = 100):
         self.log.info(f"Setting page size to {size}")
@@ -52,7 +52,7 @@ class IncidentSettingsPage(BasePage):
         expect(row.locator("td").nth(2)).to_contain_text(incident_definition)
         expect(row.locator("td").nth(3)).to_have_text(incident_object)
         expect(row.locator("td").nth(4)).to_have_text(incident_level)
-        self.log.info(f"  ✔ PASS")
+        self.log.info(f"  ✅ PASS")
         
     def assert_all_rows_have_level(self, level: str):
         self.log.info(f"Asserting all visible rows have level: {level}")
@@ -73,7 +73,7 @@ class IncidentSettingsPage(BasePage):
             except Exception as e:
                 self.log.error(f"Level mismatch in row: {e}")
                 raise
-        self.log.info(f"  ✔ PASS — all {len(rows)} rows have level '{level}'")
+        self.log.info(f"  ✅ PASS — all {len(rows)} rows have level '{level}'")
         
     def select_level_tab(self, level: str):
         self.log.info(f"Selecting level filter tab: {level}")        
@@ -101,7 +101,7 @@ class IncidentSettingsPage(BasePage):
         except Exception as e:
             self.log.error(f"Toggle state assertion failed: {e}")
             raise
-        self.log.info(f"  ✔ PASS — toggle is {state}")
+        self.log.info(f"  ✅ PASS — toggle is {state}")
 
     def edit_incident_level(self, incident_name: str, level: str):
         self.log.info(f"Editing incident '{incident_name}' level to '{level}'")
@@ -121,6 +121,6 @@ class IncidentSettingsPage(BasePage):
         except Exception as e:
             self.log.error(f"Level assertion failed: {e}")
             raise
-        self.log.info(f"  ✔ PASS — level is '{level}'")
+        self.log.info(f"  ✅ PASS — level is '{level}'")
 
     

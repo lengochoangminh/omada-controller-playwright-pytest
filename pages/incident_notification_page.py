@@ -115,7 +115,7 @@ class IncidentNotificationPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed for '{label}': {e}")
             raise
-        self.log.info(f"  ✔ PASS — '{label}' is {state}")
+        self.log.info(f"  ✅ PASS — '{label}' is {state}")
 
     # ====== Incident Objects ======
     def assert_email_alerts_gateway(self, expected: bool):
@@ -189,7 +189,7 @@ class IncidentNotificationPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed for Time Period error: {e}")
             raise
-        self.log.info(f"  ✔ PASS — error message: '{expected_message}'")                    
+        self.log.info(f"  ✅ PASS — error message: '{expected_message}'")                    
         
     # ====== Set incident notification info (Open API) ======
 

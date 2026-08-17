@@ -50,3 +50,81 @@ def test_ES2178980__incident_analysis_list_default(page: Page):
             api.delete_site(new_site_id)
             log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
         api.close()
+
+def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
+    """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
+    log = get_logger()
+    row_count = 0
+    for attempt in range(1, 4):
+        page.wait_for_timeout(2000)
+        row_count = incident_analysis_page.get_row_count()
+        if row_count > 1:
+            break
+        log.info(f"Row count {row_count} ≤ 1 — waiting 30s before retry (attempt {attempt}/3)")
+        page.wait_for_timeout(30000)
+        incident_analysis_page.filter_by_status("Resolved")
+        incident_analysis_page.filter_by_status("Unresolved")
+    else:
+        raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
+    log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
+    
+@pytest.mark.testlink_id("ES2128472")
+@pytest.mark.BVT
+def test_ES2128472__incident_analysis_event_category(page: Page):
+    """
+    Summary:
+        Verified that filtering by major incident category on the Incident page works correctly.
+            Cleaning up today's incidents via API and triggering new ones via the EAP simulator,
+            The Incident Analysis tab displays exactly 10 category groups in the correct orders
+            Select Category Group "Link" > Sub-Category "Loop detected".
+            Verify that the corresponding incident details are displayed correctly.                        
+    """
+    log = get_logger()
+    log.info("=== test_ES2128472__incident_analysis_event_category START ===")
+
+    site_id = os.getenv("SITE_ID")
+    incident_analysis_page = IncidentAnalysisPage(page)
+    
+    # Clean up today's incidents via API
+    incident_analysis_page.delete_today_incidents(site_id)    
+    
+    # Trigger new incidents via the EAP simulator
+    eap_simulator_api = EapSimulator()    
+    try:
+        eap_simulator_api.set_json_mode()
+        eap_simulator_api.refresh_inform_template()
+        page.wait_for_timeout(60000)        
+        
+        login_page = LoginPage(page)
+        login_page.navigate()
+        login_page.sign_in()
+        
+        left_nav_page = LeftNavPage(page)
+        left_nav_page.switch_site_view()
+        left_nav_page.go_to_incidents()
+        
+        incident_analysis_page.go_to_incident_analysis()
+        
+        expected_categories = [
+            "Overview", "Access", "Authentication", "Roaming",
+            "Wireless Network", "Wired Network", "Link",
+            "WAN & Services", "Device Status", "Security",
+        ]
+        incident_analysis_page.assert_category_groups_order(expected_categories)
+                                      
+        incident_analysis_page.filter_by_status("Unresolved")
+        _wait_for_unresolved_rows(page, incident_analysis_page)
+        
+        incident_analysis_page.assert_category_group_count("Link", 2)
+        
+        incident_analysis_page.select_category_group("Link")
+        incident_analysis_page.select_sub_category_group("Loop detected")
+        
+        assert incident_analysis_page.get_row_count() == 1, "Failed. Expected exactly 1 row in the incident analysis table but found a different number"
+        incident_analysis_page.assert_root_cause_analysis_displayed("Loops detected in the network")            
+
+        log.info("=== test_ES2128472__incident_analysis_event_category PASSED ===")
+    finally:
+        eap_simulator_api.set_common_mode()
+        page.wait_for_timeout(5000)
+        eap_simulator_api.close()

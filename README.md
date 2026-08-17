@@ -143,7 +143,7 @@ Sample output:
 [10:23:07] [INFO] Sign in successful
 [10:23:15] [INFO] Asserting 52 incidents from CSV
 [10:23:15] [INFO] Asserting incident row: [Access] DHCP address pool exhausted
-[10:23:15] [INFO]   ✔ PASS
+[10:23:15] [INFO]   ✅ PASS
 [10:23:30] [INFO] === test_ES2128454__abnormal_setting_basic_check PASSED (52 incidents verified) ===
 ```
 

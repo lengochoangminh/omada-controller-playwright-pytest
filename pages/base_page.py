@@ -15,4 +15,4 @@ class BasePage:
         except Exception as e:
             self.log.error(f"Toast assertion failed: {e}")
             raise
-        self.log.info(f"  ✔ PASS — toast '{message}' displayed")
+        self.log.info(f"  ✅ PASS — toast '{message}' displayed")
