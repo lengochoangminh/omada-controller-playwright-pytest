@@ -35,7 +35,13 @@ class IncidentAnalysisPage(BasePage):
     def select_sub_category_group(self, sub_category_group: str):
         self.log.info(f"Selecting sub-category group {sub_category_group}")
         self.page.locator(".subcategory-title").get_by_text(sub_category_group).click()
-                
+    
+    def search_incidents(self, keyword: str):
+        self.log.info(f"Searching incidents with keyword: {keyword}")
+        search_input = self.page.locator("input[placeholder='Content, Device Name or MAC']")
+        search_input.fill(keyword)
+        search_input.press("Enter")
+        
     def batch_delete(self):
         self.log.info("Clicking Batch Delete")
         self.batch_delete_btn.click()
@@ -97,6 +103,48 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — category groups mismatch: {e}")
             raise
         self.log.info("  ✅ PASS — all category groups displayed in correct order")
+
+    def assert_table_column_titles(self, expected_columns: list):
+        self.log.info(f"Asserting table column titles in order: {expected_columns}")
+        column_headers = self.page.locator("th.ant-table-cell")
+        try:            
+            expect(column_headers).to_have_count(len(expected_columns) + 1)     # First column is the row selector
+            for i, expected in enumerate(expected_columns, start=1):                
+                expect(column_headers.nth(i)).to_have_text(expected)
+        except Exception as e:
+            self.log.error(f"Assertion failed — column titles mismatch: {e}")
+            raise
+        self.log.info("  ✅ PASS — all column titles displayed in correct order")
+
+    def assert_solve_action_button_displayed(self):
+        self.log.info(f"Asserting 'Solve' action button in the Action column")
+        first_row = self.incidents_table.locator(".icon-name-table-icon-resolve").first
+        try:
+            expect(first_row).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — 'Solve' action button not visible: {e}")
+            raise        
+        self.log.info("  ✅ PASS — 'Solve' action button is displayed in the Action column")
+    
+    def assert_ignore_action_button_displayed(self):
+        self.log.info(f"Asserting 'Ignore' action button in the Action column")
+        first_row = self.incidents_table.locator(".icon-name-table-icon-ignore").first
+        try:
+            expect(first_row).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — 'Ignore' action button not visible: {e}")
+            raise        
+        self.log.info("  ✅ PASS — 'Ignore' action button is displayed in the Action column")
+    
+    def assert_delete_action_button_displayed(self):
+        self.log.info(f"Asserting 'Delete' action button in the Action column")
+        first_row = self.incidents_table.locator(".icon-name-table-icon-delete").first
+        try:
+            expect(first_row).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — 'Delete' action button not visible: {e}")
+            raise        
+        self.log.info("  ✅ PASS — 'Delete' action button is displayed in the Action column")
 
     def assert_category_group_count(self, category: str, expected_count: int):
         self.log.info(f"Asserting category group '{category}' has incident count {expected_count}")

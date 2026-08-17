@@ -1,7 +1,23 @@
 
 from pytests.__init__ import *
 
-
+def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
+    """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
+    log = get_logger()
+    row_count = 0
+    for attempt in range(1, 4):
+        page.wait_for_timeout(2000)
+        row_count = incident_analysis_page.get_row_count()
+        if row_count > 1:
+            break
+        log.info(f"Row count {row_count} ≤ 1 — waiting 30s before retry (attempt {attempt}/3)")
+        page.wait_for_timeout(30000)
+        incident_analysis_page.filter_by_status("Resolved")
+        incident_analysis_page.filter_by_status("Unresolved")
+    else:
+        raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
+    log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
+    
 @pytest.mark.testlink_id("ES2178980")
 @pytest.mark.BVT
 def test_ES2178980__incident_analysis_list_default(page: Page):
@@ -50,23 +66,6 @@ def test_ES2178980__incident_analysis_list_default(page: Page):
             api.delete_site(new_site_id)
             log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
         api.close()
-
-def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
-    """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
-    log = get_logger()
-    row_count = 0
-    for attempt in range(1, 4):
-        page.wait_for_timeout(2000)
-        row_count = incident_analysis_page.get_row_count()
-        if row_count > 1:
-            break
-        log.info(f"Row count {row_count} ≤ 1 — waiting 30s before retry (attempt {attempt}/3)")
-        page.wait_for_timeout(30000)
-        incident_analysis_page.filter_by_status("Resolved")
-        incident_analysis_page.filter_by_status("Unresolved")
-    else:
-        raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
-    log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
     
 @pytest.mark.testlink_id("ES2128472")
 @pytest.mark.BVT
@@ -128,3 +127,49 @@ def test_ES2128472__incident_analysis_event_category(page: Page):
         eap_simulator_api.set_common_mode()
         page.wait_for_timeout(5000)
         eap_simulator_api.close()
+
+@pytest.mark.testlink_id("ES2128469")
+@pytest.mark.BVT
+def test_ES2128469__incident_analysis_list_check(page: Page):
+    """
+    Summary:
+        Verify that the incident list displays correctly.
+        Asserts the column titles appear in the correct order 
+        Search an incident by keyword
+        And that the Action column contains the Solve, Ignore, and Delete buttons for searched incident.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128469__incident_analysis_list_check START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(os.getenv("SITE_NAME_2"))
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+
+    expected_columns = [
+        "Incidents",
+        "Level",        
+        "First Occurred",
+        "Root Cause Analysis",
+        "Improvement Suggestions",
+        "Affected Devices",
+        "Affected Clients",
+        "Occurrences",
+        "Action",
+    ]
+    incident_analysis_page.assert_table_column_titles(expected_columns)
+    
+    incident_analysis_page.filter_by_status("Unresolved")    
+    incident_analysis_page.search_incidents("Loop detected")    
+    
+    incident_analysis_page.assert_solve_action_button_displayed()
+    incident_analysis_page.assert_ignore_action_button_displayed()
+    incident_analysis_page.assert_delete_action_button_displayed()    
+
+    log.info("=== test_ES2128469__incident_analysis_list_check PASSED ===")

@@ -19,14 +19,21 @@ def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
         raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
     log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
 
+def _revert_local_settings(page: Page) -> None:
+    
+    # Enable the incident setting "Unauthorized log in from a switch" via API before proceeding with the test
+    with Open_API() as open_api:
+        open_api.modify_incident_setting(default_site_id, anomaly_code="03008001", enable=True)
+            
+    incident_notification_page = IncidentNotificationPage(page)
+    incident_notification_page.enable_all_notifications_via_api(default_site_id)        
+        
 def _run_notification_filter_test(page: Page, apply_filter_fn):
     """Shared setup, trigger, and assertion logic for notification filter suppression tests."""
     log = get_logger()
+        
+    _revert_local_settings(page)
     
-    # ==== Enable all incidents via API before proceeding with the test ====
-    incident_notification_page = IncidentNotificationPage(page)
-    incident_notification_page.enable_all_notifications_via_api(default_site_id)
-
     # === Clean up today's incidents and emails before proceeding with the test ===
     incident_analysis_page = IncidentAnalysisPage(page)
     incident_analysis_page.delete_today_incidents(default_site_id)
@@ -42,9 +49,7 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
     left_nav_page.switch_site_view()
     left_nav_page.go_to_incidents()
 
-    with Open_API() as open_api:
-        open_api.modify_incident_setting(default_site_id, anomaly_code="03008001", enable=True)
-
+    incident_notification_page = IncidentNotificationPage(page)    
     incident_notification_page.go_to_notifications()
     page.wait_for_timeout(2000)
     
@@ -92,9 +97,7 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
     log = get_logger()
     log.info("=== test_ES2128459__abnormal_email_bvt START ===")
     
-    # === Enable all incident notifications via the Open API before proceeding with the test
-    incident_notification_page = IncidentNotificationPage(page)
-    incident_notification_page.enable_all_notifications_via_api(default_site_id)
+    _revert_local_settings(page)
 
     # === Clean up today's incidents via API before proceeding with the test
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -104,9 +107,9 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
     log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
     CatchMail(os.getenv('USERNAME')).delete_all_emails()
         
+    eap_simulator_api = EapSimulator()    
     try:                                                                
-        # === Trigger the incident notifications via EAP simulator
-        eap_simulator_api = EapSimulator()
+        # === Trigger the incident notifications via EAP simulator        
         eap_simulator_api.set_json_mode()
         eap_simulator_api.refresh_inform_template()
             
@@ -281,8 +284,11 @@ def test_ES2128461__abnormal_email_object(page: Page):
     def uncheck_switch(n):
         n.uncheck_incident_object(n.incident_object_switch)
 
-    _run_notification_filter_test(page, uncheck_switch)
-    log.info("=== test_ES2128461__abnormal_email_object PASSED ===")
+    try:
+        _run_notification_filter_test(page, uncheck_switch)
+        log.info("=== test_ES2128461__abnormal_email_object PASSED ===")
+    finally:
+        _revert_local_settings(page)
 
 @pytest.mark.testlink_id("ES2128462")
 @pytest.mark.BVT
@@ -301,8 +307,11 @@ def test_ES2128462__abnormal_email_category(page: Page):
     def uncheck_security(n):
         n.uncheck_incident_object(n.incident_category_security)
 
-    _run_notification_filter_test(page, uncheck_security)
-    log.info("=== test_ES2128462__abnormal_email_category PASSED ===")
+    try:
+        _run_notification_filter_test(page, uncheck_security)
+        log.info("=== test_ES2128462__abnormal_email_category PASSED ===")
+    finally:
+        _revert_local_settings(page)
 
 @pytest.mark.testlink_id("ES2128463")
 @pytest.mark.BVT
@@ -324,8 +333,11 @@ def test_ES2128463__abnormal_email_level(page: Page):
         n.uncheck_incident_object(n.incident_level_warning)
         n.uncheck_incident_object(n.incident_level_info)
 
-    _run_notification_filter_test(page, uncheck_all_levels)
-    log.info("=== test_ES2128463__abnormal_email_level PASSED ===")    
+    try:
+        _run_notification_filter_test(page, uncheck_all_levels)
+        log.info("=== test_ES2128463__abnormal_email_level PASSED ===")    
+    finally:
+        _revert_local_settings(page)
                
 @pytest.mark.testlink_id("ES2128465")
 @pytest.mark.BVT
@@ -345,13 +357,10 @@ def test_ES2128465__abnormal_email_multiple_configuration(page: Page):
             n.uncheck_incident_object(n.incident_category_security)        
             n.uncheck_incident_object(n.incident_level_critical)        
 
-        _run_notification_filter_test(page, uncheck_switch_events)
-        
+        _run_notification_filter_test(page, uncheck_switch_events)        
         log.info("=== test_ES2128465__abnormal_email_multiple_configuration PASSED ===")
     finally:
-        # ==== Enable all incidents via API before proceeding with the test ====
-        incident_notification_page = IncidentNotificationPage(page)
-        incident_notification_page.enable_all_notifications_via_api(default_site_id)    
+        _revert_local_settings(page)
 
 @pytest.mark.testlink_id("ES2128467")
 @pytest.mark.BVT
@@ -412,4 +421,4 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
         page.wait_for_timeout(5000)
         eap_simulator_api.close()
 
-        incident_notification_page.enable_all_notifications_via_api(default_site_id)
+        _revert_local_settings(page)
