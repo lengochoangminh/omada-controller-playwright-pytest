@@ -111,6 +111,14 @@ class IncidentAnalysisPage(BasePage):
         if not self.page.locator(expected_selector).is_visible():
             header_locator.click()                
         
+    def select_incident_name(self, incident_name: str):
+        self.log.info(f"Clicking incident name '{incident_name}' to open detail page")
+        self.page.get_by_text(incident_name).click()                        
+        
+    def select_incident_detail_affected_devices(self):
+        self.log.info("Clicking 'Affected Devices' tab in incident detail page")
+        self.page.locator(".tab-bar-title").get_by_text("Affected Devices").click()
+        
     def assert_row_count(self, expected: int):
         self.log.info(f"Asserting {expected} incident rows are displayed")
         actual = self.get_row_count()
@@ -270,3 +278,21 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — not all rows have level '{level}': {e}")
             raise
         self.log.info(f"  ✅ PASS — all {len(rows)} rows display level '{level}'")    
+
+    def assert_incident_detail_text(self, text: str):
+        self.log.info(f"Asserting incident detail contains: {text!r}")                
+        try:
+            expect(self.page.locator(".s-card-content.card-wrapper > .content")).to_contain_text(text)
+        except Exception as e:
+            self.log.error(f"Assertion failed — detail text not found: {e}")
+            raise
+        self.log.info("  ✅ PASS — incident detail text is displayed")
+    
+    def assert_incident_detail_affected_devices(self, device_name: str):
+        self.log.info(f"Asserting device name: {device_name} is displayed")                
+        try:
+            expect(self.page.get_by_text(device_name)).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — device name not found: {e}")
+            raise
+        self.log.info("  ✅ PASS — device name is displayed")

@@ -272,3 +272,77 @@ def test_ES2128473__incident_analysis_list_filte_by_tabs(page: Page):
     incident_analysis_page.assert_row_count(unresolved_incident_count)        
         
     log.info("=== test_ES2128473__incident_analysis_list_filte_by_tabs PASSED ===")        
+
+@pytest.mark.testlink_id("ES2128474")
+@pytest.mark.BVT
+def test_ES2128474__incident_analysis_list_filte_by_search_box(page: Page):
+    """
+    Summary:
+        Verify that the search box above the incident list is functioning correctly.
+        Includes a precise search for the exact incident name "DHCP server conflict" and a
+        fuzzy search using a partial keyword, both of which should return the matching incident.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128474__incident_analysis_list_filte_by_search_box START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+
+    incident_analysis_page.filter_by_status("All")
+    incident_analysis_page.filter_by_category_group("Overview")    
+
+    # Precise search
+    incident_analysis_page.search_incidents("DHCP server conflict")
+    incident_analysis_page.assert_incident_name_visible("DHCP server conflict")
+
+    # Fuzzy search
+    incident_analysis_page.search_incidents("DHCP server")
+    incident_analysis_page.assert_incident_name_visible("DHCP server conflict")    
+
+    log.info("=== test_ES2128474__incident_analysis_list_filte_by_search_box PASSED ===")
+
+@pytest.mark.testlink_id("ES2128476")
+@pytest.mark.BVT
+def test_ES2128476__incident_analysis_list_incident_detail(page: Page):
+    """
+    Summary:
+        Verify that the incident details page displays correctly. Navigates to the
+        Incident Analysis tab, searches for "DHCP server conflict", opens the detail
+        page by clicking the incident name, and asserts the expected detail text is visible.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128476__incident_analysis_list_incident_detail START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+
+    incident_analysis_page.filter_by_status("All")
+    incident_analysis_page.filter_by_category_group("Overview")
+    incident_analysis_page.search_incidents("DHCP server conflict")
+    incident_analysis_page.select_incident_name("DHCP server conflict")
+
+    expected_detail = (
+        "DHCP Server Subnet: 192.168.1.0/24 VLAN with the DHCP Server: 1 Conflicting DHCP Server IP: 192.168.0.1"
+    )
+    incident_analysis_page.assert_incident_detail_text(expected_detail)
+    
+    incident_analysis_page.select_incident_detail_affected_devices()  
+    incident_analysis_page.assert_incident_detail_affected_devices("40-C7-BF-00-00-03")
+
+    log.info("=== test_ES2128476__incident_analysis_list_incident_detail PASSED ===")
