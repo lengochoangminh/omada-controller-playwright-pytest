@@ -75,6 +75,7 @@ def page(context, request):
         context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
     page = context.new_page()
+    # page.set_viewport_size({"width": 1920, "height": 1080})
     yield page
     page.close()
 

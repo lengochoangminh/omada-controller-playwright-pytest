@@ -27,7 +27,10 @@ class IncidentAnalysisPage(BasePage):
     # All / Ongoing / Unresolved / Resolved / Ignored
     def filter_by_status(self, status: str):                        
         self.log.info(f"Filtering incidents by status: {status}")        
-        self.page.get_by_text(status, exact=True).nth(1).click()        
+        if status == "All":
+            self.page.get_by_text(status, exact=True).nth(1).click()
+        else:
+            self.page.get_by_text(status, exact=True).nth(0).click()
     
     # All / Critical / Error / Warning / Info
     def filter_by_level(self, level: str):
@@ -73,6 +76,13 @@ class IncidentAnalysisPage(BasePage):
     def get_row_count(self) -> int:
         all_rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
         return all_rows.__len__()
+    
+    def get_incident_count_by_status(self, status: str) -> int:
+        self.log.info(f"Getting incident count for status '{status}'")
+        rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
+        count = sum(1 for row in rows if status in row.locator("td").nth(2).inner_text())
+        self.log.info(f"  Found {count} '{status}' incidents in the table")
+        return count    
 
     def select_page_size(self, size: int):
         self.log.info(f"Setting page size to {size}")

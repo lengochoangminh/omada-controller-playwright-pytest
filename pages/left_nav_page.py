@@ -12,6 +12,7 @@ class LeftNavPage:
 
         self.icon_name_select = page.locator(".ant-select-selection-search-input")        
         self.incidents_menu = page.get_by_text("Incidents").first
+        self.devices_menu = page.get_by_text("Devices").first
 
     def switch_site_view(self, site_name: str | None = None):
         site_name = site_name or os.getenv("SITE_NAME")
@@ -26,3 +27,8 @@ class LeftNavPage:
         self.log.info("Navigating to Incidents")
         self.incidents_menu.wait_for(state="visible")
         self.incidents_menu.click()
+        
+    def go_to_devices(self):
+        self.log.info("Navigating to Devices")
+        self.devices_menu.wait_for(state="visible")
+        self.devices_menu.click()
