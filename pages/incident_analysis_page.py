@@ -21,8 +21,8 @@ class IncidentAnalysisPage(BasePage):
         self.incident_analysis_tab.click()      
         
     def filter_by_status(self, status: str):
-        self.log.info(f"Filtering incidents by status: {status}")
-        self.page.get_by_text(status, exact=True).click()
+        self.log.info(f"Filtering incidents by status: {status}")        
+        self.page.get_by_text(status, exact=True).nth(1).click()        
 
     def select_all_rows(self):
         self.log.info("Selecting all table rows")
@@ -51,6 +51,29 @@ class IncidentAnalysisPage(BasePage):
     def get_row_count(self) -> int:
         all_rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
         return all_rows.__len__()
+
+    def select_page_size(self, size: int):
+        self.log.info(f"Setting page size to {size}")
+        self.page.locator("span").filter(has_text="/page").first.click()
+        self.page.get_by_text(f"{size} /page").nth(0).click()
+
+    def go_to_page(self, page_number: int):
+        self.log.info(f"Navigating to pagination page {page_number}")
+        self.page.locator(f".ant-pagination-item.ant-pagination-item-{page_number}").click()
+
+    def go_to_previous_page(self):
+        self.log.info("Navigating to previous pagination page")
+        self.page.locator(".anticon.anticon-left").click()
+
+    def assert_row_count(self, expected: int):
+        self.log.info(f"Asserting {expected} incident rows are displayed")
+        actual = self.get_row_count()
+        try:
+            assert actual == expected, f"Expected {expected} rows but got {actual}"
+        except AssertionError as e:
+            self.log.error(f"Row count assertion failed: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — {actual} rows displayed")
 
     def assert_incident_name_visible(self, incident_name: str):
         self.log.info(f"Asserting incident '{incident_name}' is visible in the table")

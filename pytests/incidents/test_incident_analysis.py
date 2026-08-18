@@ -173,3 +173,39 @@ def test_ES2128469__incident_analysis_list_check(page: Page):
     incident_analysis_page.assert_delete_action_button_displayed()    
 
     log.info("=== test_ES2128469__incident_analysis_list_check PASSED ===")
+
+@pytest.mark.testlink_id("ES2129520")
+@pytest.mark.BVT
+def test_ES2129520__incident_analysis_list_turn_page(page: Page):
+    """
+    Summary:
+        Verify that the pagination function for the incident analysis list works correctly.
+        Changes the page size to 50/page and asserts that 16 incident rows are displayed.
+    """
+    log = get_logger()
+    log.info("=== test_ES2129520__incident_analysis_list_turn_page START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(os.getenv("SITE_NAME_2"))
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()        
+    incident_analysis_page.filter_by_status("All")
+
+    incident_analysis_page.select_page_size(50)
+    incident_analysis_page.assert_row_count(17)
+    
+    incident_analysis_page.select_page_size(10)
+    incident_analysis_page.assert_row_count(10)
+    
+    incident_analysis_page.select_page_size(15)
+    incident_analysis_page.assert_row_count(15)     # Assert the number of rows displayed in the first page
+    incident_analysis_page.go_to_page(2)            # Go to the second page in the pagination
+    incident_analysis_page.assert_row_count(2)      # Assert the number of rows displayed in the second page           
+        
+    log.info("=== test_ES2129520__incident_analysis_list_turn_page PASSED ===")
