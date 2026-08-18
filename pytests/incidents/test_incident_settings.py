@@ -67,7 +67,7 @@ def test_ES2128455__abnormal_setting_filter(page: Page):
     incidents_page.go_to_settings()
 
     for level in ["Critical", "Error", "Warning", "Info"]:
-        incidents_page.select_level_tab(level)
+        incidents_page.filter_by_level(level)
         incidents_page.select_page_size(100)
         incidents_page.assert_all_rows_have_level(level)
 

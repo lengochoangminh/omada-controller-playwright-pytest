@@ -75,7 +75,7 @@ class IncidentSettingsPage(BasePage):
                 raise
         self.log.info(f"  ✅ PASS — all {len(rows)} rows have level '{level}'")
         
-    def select_level_tab(self, level: str):
+    def filter_by_level(self, level: str):
         self.log.info(f"Selecting level filter tab: {level}")        
         self.page.locator(f".level-status.{level.lower()}").nth(0).click()
 

@@ -1,6 +1,8 @@
 
 from pytests.__init__ import *
 
+SITE_NAME_2 = os.getenv("SITE_NAME_2")
+
 def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
     """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
     log = get_logger()
@@ -116,8 +118,8 @@ def test_ES2128472__incident_analysis_event_category(page: Page):
         
         incident_analysis_page.assert_category_group_count("Link", 2)
         
-        incident_analysis_page.select_category_group("Link")
-        incident_analysis_page.select_sub_category_group("Loop detected")
+        incident_analysis_page.filter_by_category_group("Link")
+        incident_analysis_page.filter_by_sub_category_group("Loop detected")
         
         assert incident_analysis_page.get_row_count() == 1, "Failed. Expected exactly 1 row in the incident analysis table but found a different number"
         incident_analysis_page.assert_root_cause_analysis_displayed("Loops detected in the network")            
@@ -146,7 +148,7 @@ def test_ES2128469__incident_analysis_list_check(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(os.getenv("SITE_NAME_2"))
+    left_nav_page.switch_site_view(SITE_NAME_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -180,7 +182,10 @@ def test_ES2129520__incident_analysis_list_turn_page(page: Page):
     """
     Summary:
         Verify that the pagination function for the incident analysis list works correctly.
-        Changes the page size to 50/page and asserts that 16 incident rows are displayed.
+            Changes the page size to 50/page and asserts that 18 incident rows are displayed.
+            Changes the page size to 10/page and asserts that 10 incident rows are displayed.
+            Changes the page size to 15/page and asserts that 15 incident rows are displayed in 1st page.
+            Go to the 2nd page and asserts that 3 incident rows are displayed.
     """
     log = get_logger()
     log.info("=== test_ES2129520__incident_analysis_list_turn_page START ===")
@@ -190,7 +195,7 @@ def test_ES2129520__incident_analysis_list_turn_page(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(os.getenv("SITE_NAME_2"))
+    left_nav_page.switch_site_view(SITE_NAME_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -198,7 +203,7 @@ def test_ES2129520__incident_analysis_list_turn_page(page: Page):
     incident_analysis_page.filter_by_status("All")
 
     incident_analysis_page.select_page_size(50)
-    incident_analysis_page.assert_row_count(17)
+    incident_analysis_page.assert_row_count(18)
     
     incident_analysis_page.select_page_size(10)
     incident_analysis_page.assert_row_count(10)
@@ -206,6 +211,45 @@ def test_ES2129520__incident_analysis_list_turn_page(page: Page):
     incident_analysis_page.select_page_size(15)
     incident_analysis_page.assert_row_count(15)     # Assert the number of rows displayed in the first page
     incident_analysis_page.go_to_page(2)            # Go to the second page in the pagination
-    incident_analysis_page.assert_row_count(2)      # Assert the number of rows displayed in the second page           
+    incident_analysis_page.assert_row_count(3)      # Assert the number of rows displayed in the second page           
         
     log.info("=== test_ES2129520__incident_analysis_list_turn_page PASSED ===")
+
+@pytest.mark.testlink_id("ES2128470")
+@pytest.mark.BVT
+def test_ES2128470__incident_analysis_list_operate_table_header(page: Page):
+    """
+    Summary:
+        Verify the incident level filter works properly.
+        Filters the incident list by Incident Level = "Critical" via the table header
+        Assert that every displayed row shows the "Critical" level.
+        Sort the "Last Occurred" column in both ascending and descending order and assert the sort order.
+    """
+    log = get_logger()
+    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+    incident_analysis_page.filter_by_status("All")        
+    
+    incident_analysis_page.filter_by_level("Critical")
+    incident_analysis_page.assert_all_rows_have_level("Critical")
+    
+    incident_analysis_page.filter_by_level("Warning")
+    incident_analysis_page.assert_all_rows_have_level("Warning")
+        
+    incident_analysis_page.sort_by_table_header("Last Occurred", ascending=False)
+    incident_analysis_page.assert_column_sorted_by_last_occurred(ascending=False)
+
+    incident_analysis_page.sort_by_table_header("Last Occurred", ascending=True)
+    incident_analysis_page.assert_column_sorted_by_last_occurred(ascending=True)
+
+    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header PASSED ===")

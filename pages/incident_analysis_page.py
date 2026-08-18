@@ -19,20 +19,27 @@ class IncidentAnalysisPage(BasePage):
     def go_to_incident_analysis(self):
         self.log.info("Opening Incident Analysis tab")
         self.incident_analysis_tab.click()      
-        
-    def filter_by_status(self, status: str):
-        self.log.info(f"Filtering incidents by status: {status}")        
-        self.page.get_by_text(status, exact=True).nth(1).click()        
 
     def select_all_rows(self):
         self.log.info("Selecting all table rows")
         self.select_all_checkbox.check()
+        
+    # All / Ongoing / Unresolved / Resolved / Ignored
+    def filter_by_status(self, status: str):                        
+        self.log.info(f"Filtering incidents by status: {status}")        
+        self.page.get_by_text(status, exact=True).nth(1).click()        
+    
+    # All / Critical / Error / Warning / Info
+    def filter_by_level(self, level: str):
+        self.log.info(f"Filtering incidents by level: {level}")
+        self.page.locator(f".level-status.{level.lower()}").click()                   
 
-    def select_category_group(self, category_group: str):
+    # "Overview", "Access", "Authentication", "Roaming", "Wireless Network", "Wired Network", "Link", "WAN & Services", "Device Status", "Security",    
+    def filter_by_category_group(self, category_group: str):
         self.log.info(f"Selecting category group {category_group}")
         self.page.locator(".category-group > div > .content > span.text").get_by_text(category_group).click()
 
-    def select_sub_category_group(self, sub_category_group: str):
+    def filter_by_sub_category_group(self, sub_category_group: str):
         self.log.info(f"Selecting sub-category group {sub_category_group}")
         self.page.locator(".subcategory-title").get_by_text(sub_category_group).click()
     
@@ -48,6 +55,21 @@ class IncidentAnalysisPage(BasePage):
         self.log.info("Confirming deletion")
         self.confirm_ok_btn.click()
         
+    def delete_today_incidents(self, site_id: str) -> None:
+        """Delete all incidents recorded today for the given site via Open API."""
+        now = datetime.now(timezone.utc)
+        start_time = int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        end_time = int(now.timestamp() * 1000)
+
+        self.log.info("Cleaning up today's incidents via API before proceeding with the test")
+        with Open_API() as open_api:
+            incidents = open_api.get_incidents(site_id, start_time, end_time)
+            if incidents:
+                self.log.info(f"Found {len(incidents)} incident type(s) — deleting...")
+                open_api.delete_incidents(site_id, start_time, end_time, incidents)
+            else:
+                self.log.info("No incidents found for today — skipping delete")
+                
     def get_row_count(self) -> int:
         all_rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
         return all_rows.__len__()
@@ -63,8 +85,22 @@ class IncidentAnalysisPage(BasePage):
 
     def go_to_previous_page(self):
         self.log.info("Navigating to previous pagination page")
-        self.page.locator(".anticon.anticon-left").click()
+        self.page.locator(".anticon.anticon-left").click()    
 
+    def sort_by_table_header(self, header: str, ascending: bool = True):                
+        self.log.info(f"Sorting table by header '{header}'")
+        header_locator = self.page.locator(f"th:has-text('{header}')")
+        header_locator.click()
+        
+        # Determine which sorter should be active
+        expected_selector = (
+            ".ant-table-column-sorter-up.active" if ascending
+            else ".ant-table-column-sorter-down.active"
+        )
+        # If not sorted correctly, click again
+        if not self.page.locator(expected_selector).is_visible():
+            header_locator.click()                
+        
     def assert_row_count(self, expected: int):
         self.log.info(f"Asserting {expected} incident rows are displayed")
         actual = self.get_row_count()
@@ -189,19 +225,38 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — root cause analysis mismatch: {e}")
             raise
-        self.log.info(f"  ✅ PASS — root cause analysis displays '{expected_root_cause}'")
+        self.log.info(f"  ✅ PASS — root cause analysis displays '{expected_root_cause}'")    
 
-    def delete_today_incidents(self, site_id: str) -> None:
-        """Delete all incidents recorded today for the given site via Open API."""
-        now = datetime.now(timezone.utc)
-        start_time = int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
-        end_time = int(now.timestamp() * 1000)
+    def assert_column_sorted_by_last_occurred(self, ascending: bool = True):        
+        rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()
+        timestamps = []
+        for row in rows:
+            cell_text = row.locator("td").nth(3).inner_text().strip() 
+            
+            # Format: "Aug 18, 2026 08:30:00 am" — normalise AM/PM to uppercase for strptime
+            dt = datetime.strptime(cell_text.upper(), "%b %d, %Y %I:%M:%S %p")
+            timestamps.append(dt)
 
-        self.log.info("Cleaning up today's incidents via API before proceeding with the test")
-        with Open_API() as open_api:
-            incidents = open_api.get_incidents(site_id, start_time, end_time)
-            if incidents:
-                self.log.info(f"Found {len(incidents)} incident type(s) — deleting...")
-                open_api.delete_incidents(site_id, start_time, end_time, incidents)
-            else:
-                self.log.info("No incidents found for today — skipping delete")
+        expected = sorted(timestamps, reverse=not ascending)
+        try:
+            assert timestamps == expected, (
+                f"Column 'Last Occurred' is not sorted {'ascending' if ascending else 'descending'}.\n"
+                f"Actual:   {[str(t) for t in timestamps]}\n"
+                f"Expected: {[str(t) for t in expected]}"
+            )
+        except AssertionError as e:
+            self.log.error(f"Assertion failed — sort order mismatch: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — column 'Last Occurred' is sorted {'ascending' if ascending else 'descending'}")
+
+    def assert_all_rows_have_level(self, level: str):
+        self.log.info(f"Asserting all table rows display level '{level}'")
+        rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()                
+        try:
+            for row in rows:
+                level_cell = row.locator("td").nth(1)                
+                expect(level_cell).to_contain_text(level)
+        except Exception as e:
+            self.log.error(f"Assertion failed — not all rows have level '{level}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — all {len(rows)} rows display level '{level}'")    
