@@ -1,6 +1,7 @@
 from pytests.__init__ import *
 
 default_site_id = os.getenv("SITE_ID")
+site_name = os.getenv("SITE_NAME")
 
 def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
     """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
@@ -70,12 +71,19 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
         _wait_for_unresolved_rows(page, incident_analysis_page)
 
         catch_mail = CatchMail(os.getenv("USERNAME"))
-        count_email = catch_mail.get_all_emails()                
-        if not count_email:         # Expect no email received but sometime we got some email not related to the test. 
+        all_emails = catch_mail.get_all_emails()
+
+        # Filter to only emails from the v63032 site (ignore noise from other sites)
+        v63032_emails = [
+            e for e in all_emails
+            if f"Site: {site_name}" in catch_mail.get_email_html_body(str(e.get("id") or ""))
+        ]
+
+        if not v63032_emails:
             return
-        else:                       # In that case we assert the email body to make sure that there is not incident-related content
-            email_id, email_subject, email_body_html = catch_mail.get_latest_email()                                                
-            assert "Unauthorized log in from a non-controller terminal" not in email_body_html, "Email body should not contain incident-related content"                        
+
+        latest_body = catch_mail.get_email_html_body(str(v63032_emails[0].get("id") or ""))
+        assert "Unauthorized log in from a non-controller terminal" not in latest_body, "Email body should not contain incident-related content"
 
     finally:
         eap_simulator_api.set_common_mode()
@@ -327,7 +335,7 @@ def test_ES2128463__abnormal_email_level(page: Page):
     log = get_logger()
     log.info("=== test_ES2128463__abnormal_email_level START ===")
 
-    def uncheck_all_levels(n):
+    def uncheck_all_levels(n):              
         n.uncheck_incident_object(n.incident_level_critical)
         n.uncheck_incident_object(n.incident_level_error)
         n.uncheck_incident_object(n.incident_level_warning)
@@ -411,9 +419,17 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
         incident_analysis_page.filter_by_status("Unresolved")
         _wait_for_unresolved_rows(page, incident_analysis_page)
 
-        count_email = CatchMail(os.getenv("USERNAME")).get_all_emails()
-        assert len(count_email) == 0, f"Expected no emails, but found {count_email}"
+        catch_mail = CatchMail(os.getenv("USERNAME"))
+        all_emails = catch_mail.get_all_emails()
 
+        # Filter to only emails from the v63032 site (ignore noise from other sites)
+        v63032_emails = [
+            e for e in all_emails
+            if f"Site: {site_name}" in catch_mail.get_email_html_body(str(e.get("id") or ""))
+        ]
+        
+        assert len(v63032_emails) == 0, f"Expected no emails for site: {site_name}, but found"
+                        
         log.info("=== test_ES2128467__abnormal_email_selecte_none_option PASSED ===")
 
     finally:

@@ -14,15 +14,12 @@ class IncidentAnalysisPage(BasePage):
         
         self.select_all_checkbox = page.locator("thead .ant-checkbox-input")
         self.batch_delete_btn = page.get_by_text("Batch Delete")
+        self.batch_resolve_btn = page.get_by_text("Batch Resolved")
         self.confirm_ok_btn = page.get_by_text("Confirm")                
         
     def go_to_incident_analysis(self):
         self.log.info("Opening Incident Analysis tab")
-        self.incident_analysis_tab.click()      
-
-    def select_all_rows(self):
-        self.log.info("Selecting all table rows")
-        self.select_all_checkbox.check()
+        self.incident_analysis_tab.click()          
         
     # All / Ongoing / Unresolved / Resolved / Ignored
     def filter_by_status(self, status: str):                        
@@ -30,12 +27,12 @@ class IncidentAnalysisPage(BasePage):
         if status == "All":
             self.page.get_by_text(status, exact=True).nth(1).click()
         else:
-            self.page.get_by_text(status, exact=True).nth(0).click()
+            self.page.get_by_text(status, exact=True).first.click()
     
     # All / Critical / Error / Warning / Info
     def filter_by_level(self, level: str):
         self.log.info(f"Filtering incidents by level: {level}")
-        self.page.locator(f".level-status.{level.lower()}").click()                   
+        self.page.locator(f".level-status.{level.lower()}").first.click()                   
 
     # "Overview", "Access", "Authentication", "Roaming", "Wireless Network", "Wired Network", "Link", "WAN & Services", "Device Status", "Security",    
     def filter_by_category_group(self, category_group: str):
@@ -51,6 +48,17 @@ class IncidentAnalysisPage(BasePage):
         search_input = self.page.locator("input[placeholder='Content, Device Name or MAC']")
         search_input.fill(keyword)
         search_input.press("Enter")
+    
+    def batch_select_incidents_by_name(self, incident_names: list[str]):                        
+        self.log.info(f"Batch selecting incidents: {incident_names}")
+        for name in incident_names:
+            row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=name).first          
+            try:
+                row.locator(".ant-checkbox-input").check()
+            except Exception as e:
+                self.log.error(f"Failed to select incident '{name}': {e}")
+                raise
+            self.log.info(f"  Selected '{name}'")
         
     def batch_delete(self):
         self.log.info("Clicking Batch Delete")
@@ -58,6 +66,10 @@ class IncidentAnalysisPage(BasePage):
         self.log.info("Confirming deletion")
         self.confirm_ok_btn.click()
         
+    def batch_resolve(self):
+        self.log.info("Clicking Batch Resolved")
+        self.batch_resolve_btn.click()        
+                
     def delete_today_incidents(self, site_id: str) -> None:
         """Delete all incidents recorded today for the given site via Open API."""
         now = datetime.now(timezone.utc)
@@ -111,14 +123,48 @@ class IncidentAnalysisPage(BasePage):
         if not self.page.locator(expected_selector).is_visible():
             header_locator.click()                
         
-    def select_incident_name(self, incident_name: str):
+    def select_all_rows(self):
+        self.log.info("Selecting all table rows")
+        self.select_all_checkbox.check()
+    
+    def select_incident_by_name(self, incident_name: str):
         self.log.info(f"Clicking incident name '{incident_name}' to open detail page")
-        self.page.get_by_text(incident_name).click()                        
+        self.page.get_by_text(incident_name).first.click()
         
     def select_incident_detail_affected_devices(self):
         self.log.info("Clicking 'Affected Devices' tab in incident detail page")
         self.page.locator(".tab-bar-title").get_by_text("Affected Devices").click()
-        
+    
+    def select_solve_incident_from_table(self, incident_name: str):
+        self.log.info(f"Solving incident '{incident_name}'")
+        row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            row.locator("td").last.hover()
+            row.locator(".icon-name-table-icon-resolve").dispatch_event("click")            
+        except Exception as e:
+            self.log.error(f"Failed to solve incident '{incident_name}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Incident '{incident_name}' solved")
+    
+    def select_incident_detail_analysis(self, status: bool):
+        self.log.info(f"Selecting 'Incident Analysis' check box in incident detail page with status '{status}'")
+        checkbox = self.page.locator(".s-card-header-left .ant-checkbox-input")                            
+        try:
+            checkbox.check() if status else checkbox.uncheck()
+        except Exception as e:
+            self.log.error(f"Failed to set incident analysis checkbox to '{status}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Incident analysis checkbox set to '{status}'")                
+
+    def select_incident_detail_solve(self):
+        self.log.info("Clicking 'Solve' button in incident detail page")
+        try:
+            self.page.locator(".s-card-header-right .s-button-content.s-button-space").get_by_text("Solve").click()
+        except Exception as e:
+            self.log.error(f"Failed to click 'Solve' button: {e}")
+            raise                        
+            
     def assert_row_count(self, expected: int):
         self.log.info(f"Asserting {expected} incident rows are displayed")
         actual = self.get_row_count()
@@ -138,6 +184,17 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — '{incident_name}' not found in table: {e}")
             raise
         self.log.info(f"  ✅ PASS — '{incident_name}' is displayed")
+
+    def assert_incident_status(self, incident_name: str, expected_status: str):
+        self.log.info(f"Asserting incident '{incident_name}' has status '{expected_status}'")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            expect(row.locator("td").nth(2)).to_contain_text(expected_status)
+        except Exception as e:
+            self.log.error(f"Assertion failed — '{incident_name}' status mismatch: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — '{incident_name}' has status '{expected_status}'")
 
     def assert_status_tab_selected(self, status: str):
         self.log.info(f"Asserting status tab '{status}' is selected by default")
@@ -290,8 +347,8 @@ class IncidentAnalysisPage(BasePage):
     
     def assert_incident_detail_affected_devices(self, device_name: str):
         self.log.info(f"Asserting device name: {device_name} is displayed")                
-        try:
-            expect(self.page.get_by_text(device_name)).to_be_visible()
+        try:                        
+            expect(self.page.locator(".ant-table-cell.table-content-device-name-after-icon .s-table-body-cell-content").get_by_text(device_name)).to_be_visible()
         except Exception as e:
             self.log.error(f"Assertion failed — device name not found: {e}")
             raise

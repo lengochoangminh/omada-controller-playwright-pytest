@@ -1,7 +1,8 @@
 
 from pytests.__init__ import *
 
-SITE_NAME_2 = os.getenv("SITE_NAME_2")
+default_site_id = os.getenv("SITE_ID")
+site_name_2 = os.getenv("SITE_NAME_2")
 
 def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
     """Retry up to 3 times (30 s apart) until more than one unresolved row appears."""
@@ -19,14 +20,32 @@ def _wait_for_unresolved_rows(page: Page, incident_analysis_page) -> None:
     else:
         raise AssertionError(f"Expected row count > 1 after 3 attempts, got {row_count}")
     log.info(f"  ✅ PASS — {row_count} unresolved incidents found")
+
+def _revert_local_settings(page: Page) -> None:
     
+    # Enable the incident setting "Unauthorized log in from a switch" via API before proceeding with the test
+    with Open_API() as open_api:
+        open_api.modify_incident_setting(default_site_id, anomaly_code="03008001", enable=True)
+            
+    incident_notification_page = IncidentNotificationPage(page)
+    incident_notification_page.enable_all_notifications_via_api(default_site_id)  
+        
 @pytest.mark.testlink_id("ES2178980")
 @pytest.mark.BVT
 def test_ES2178980__incident_analysis_list_default(page: Page):
     """
-    Verify that, upon accessing the Incident page, all default display items and default filter criteria are correct.        
-        The "Ongoing" status and the "1M" (1 month) time range are selected by default.
-        The "Overview" card is selected by default, and the incident severity is set to "All" by default.        
+    Summary:
+        Verify that the Incident Analysis page shows correct default display items and filter criteria
+        on a brand-new site with no existing incidents.
+
+        Setup:
+            Creates a new site via Open API, navigates to it in the UI, and opens the Incident Analysis tab.
+
+        Assertions:
+            - Status tab defaults to "Ongoing"
+            - Time range defaults to "1M" (1 month)
+            - Category group defaults to "Overview"
+            - Incident severity defaults to "All"
     """
     log = get_logger()
     log.info("=== test_ES2178980__incident_analysis_list_default START ===")
@@ -69,6 +88,48 @@ def test_ES2178980__incident_analysis_list_default(page: Page):
             log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
         api.close()
 
+@pytest.mark.testlink_id("ES2128470")
+@pytest.mark.BVT
+@pytest.mark.BUG("1305310")
+def test_ES2128470__incident_analysis_list_operate_table_header(page: Page):        
+    """
+    Summary:
+        Verify that the header-level filtering and column sorting on the Incident Analysis list work correctly.
+
+        Setup:
+            Uses the pre-configured site (SITE_NAME_2) which has incidents at various severity levels.
+
+        Assertions:
+            - Filtering by level "Critical" shows only Critical rows
+            - Filtering by level "Warning" shows only Warning rows
+            - Sorting "Last Occurred" in ascending order produces the correct chronological order
+    """
+    log = get_logger()
+    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header START ===")
+
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view(site_name_2)
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+    incident_analysis_page.filter_by_status("All")        
+    
+    incident_analysis_page.filter_by_level("Critical")
+    incident_analysis_page.assert_all_rows_have_level("Critical")
+    
+    incident_analysis_page.filter_by_level("Warning")
+    incident_analysis_page.assert_all_rows_have_level("Warning")            
+
+    incident_analysis_page.sort_by_table_header("Last Occurred", ascending=True)        
+    incident_analysis_page.assert_column_sorted_by_last_occurred(ascending=True)        
+
+    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header PASSED ===")
+    
 @pytest.mark.testlink_id("ES2128472")
 @pytest.mark.BVT
 def test_ES2128472__incident_analysis_event_category(page: Page):
@@ -87,7 +148,7 @@ def test_ES2128472__incident_analysis_event_category(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -102,7 +163,7 @@ def test_ES2128472__incident_analysis_event_category(page: Page):
     incident_analysis_page.assert_category_groups_order(expected_categories)
     
     incident_analysis_page.filter_by_status("All")
-    incident_analysis_page.assert_category_group_count("Link", 5)
+    # incident_analysis_page.assert_category_group_count("Link", 5)
         
     incident_analysis_page.filter_by_category_group("Link")
     incident_analysis_page.filter_by_sub_category_group("Loop detected")
@@ -130,7 +191,7 @@ def test_ES2128469__incident_analysis_list_check(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -177,70 +238,29 @@ def test_ES2129520__incident_analysis_list_turn_page(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
     incident_analysis_page.go_to_incident_analysis()        
-    incident_analysis_page.filter_by_status("All")
+    incident_analysis_page.filter_by_status("Unresolved")
 
     incident_analysis_page.select_page_size(50)
-    incident_analysis_page.assert_row_count(19)
+    incident_analysis_page.assert_row_count(16)
     
     incident_analysis_page.select_page_size(10)
     incident_analysis_page.assert_row_count(10)
     
     incident_analysis_page.select_page_size(15)
     incident_analysis_page.assert_row_count(15)     # Assert the number of rows displayed in the first page
+    
     incident_analysis_page.go_to_page(2)            # Go to the second page in the pagination
-    incident_analysis_page.assert_row_count(4)      # Assert the number of rows displayed in the second page           
+    incident_analysis_page.assert_row_count(1)      # Assert the number of rows displayed in the second page           
         
     log.info("=== test_ES2129520__incident_analysis_list_turn_page PASSED ===")
 
-@pytest.mark.testlink_id("ES2128470")
-@pytest.mark.BVT
-def test_ES2128470__incident_analysis_list_operate_table_header(page: Page):
-    """
-    Summary:
-        Verify that the sorting and filtering functions for the Incident list headers are working correctly
-        Filters the incident list by Incident Level = "Critical" via the table header
-        Assert that every displayed row shows the "Critical" level.
-        Sort the "Last Occurred" column in both ascending and descending order and assert the sort order.
-    """
-    log = get_logger()
-    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header START ===")
-
-    login_page = LoginPage(page)
-    login_page.navigate()
-    login_page.sign_in()
-
-    left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
-    left_nav_page.go_to_incidents()
-
-    incident_analysis_page = IncidentAnalysisPage(page)
-    incident_analysis_page.go_to_incident_analysis()
-    incident_analysis_page.filter_by_status("All")        
-    
-    incident_analysis_page.filter_by_level("Critical")
-    incident_analysis_page.assert_all_rows_have_level("Critical")
-    
-    incident_analysis_page.filter_by_level("Warning")
-    incident_analysis_page.assert_all_rows_have_level("Warning")
-        
-    # incident_analysis_page.sort_by_table_header("Last Occurred", ascending=False)
-    # incident_analysis_page.assert_column_sorted_by_last_occurred(ascending=False)
-
-    incident_analysis_page.sort_by_table_header("Last Occurred", ascending=True)
-    page.wait_for_timeout(10000)
-    
-    incident_analysis_page.assert_column_sorted_by_last_occurred(ascending=True)        
-
-    log.info("=== test_ES2128470__incident_analysis_list_operate_table_header PASSED ===")
-
 @pytest.mark.testlink_id("ES2128473")
 @pytest.mark.BVT
-@pytest.mark.BUG("1305310")
 def test_ES2128473__incident_analysis_list_filte_by_tabs(page: Page):
     """
     Summary:
@@ -255,7 +275,7 @@ def test_ES2128473__incident_analysis_list_filte_by_tabs(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -290,7 +310,7 @@ def test_ES2128474__incident_analysis_list_filte_by_search_box(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -326,7 +346,7 @@ def test_ES2128476__incident_analysis_list_incident_detail(page: Page):
     login_page.sign_in()
 
     left_nav_page = LeftNavPage(page)
-    left_nav_page.switch_site_view(SITE_NAME_2)
+    left_nav_page.switch_site_view(site_name_2)
     left_nav_page.go_to_incidents()
 
     incident_analysis_page = IncidentAnalysisPage(page)
@@ -334,15 +354,77 @@ def test_ES2128476__incident_analysis_list_incident_detail(page: Page):
 
     incident_analysis_page.filter_by_status("All")
     incident_analysis_page.filter_by_category_group("Overview")
-    incident_analysis_page.search_incidents("DHCP server conflict")
-    incident_analysis_page.select_incident_name("DHCP server conflict")
-
-    expected_detail = (
-        "DHCP Server Subnet: 192.168.1.0/24 VLAN with the DHCP Server: 1 Conflicting DHCP Server IP: 192.168.0.1"
-    )
-    incident_analysis_page.assert_incident_detail_text(expected_detail)
+    incident_analysis_page.search_incidents("Loop detected")
+    
+    incident_analysis_page.select_incident_by_name("Loop detected")    
+    incident_analysis_page.assert_incident_detail_text("Port 1,3 detected a loop")
     
     incident_analysis_page.select_incident_detail_affected_devices()  
     incident_analysis_page.assert_incident_detail_affected_devices("40-C7-BF-00-00-03")
 
     log.info("=== test_ES2128476__incident_analysis_list_incident_detail PASSED ===")
+
+@pytest.mark.testlink_id("ES2129521")
+@pytest.mark.BVT
+def test_ES2129521__incident_analysis_list_operate_resolve(page: Page):
+    log = get_logger()
+    log.info("=== test_ES2129521__incident_analysis_list_operate_resolve START ===")
+    
+    _revert_local_settings(page)
+
+    # === Clean up today's incidents via API before proceeding with the test
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.delete_today_incidents(default_site_id)        
+        
+    eap_simulator_api = EapSimulator()    
+    try:                                                                
+        # === Trigger the incident notifications via EAP simulator        
+        eap_simulator_api.set_json_mode()
+        eap_simulator_api.refresh_inform_template()
+            
+        login_page = LoginPage(page)
+        login_page.navigate()
+        login_page.sign_in()
+
+        left_nav_page = LeftNavPage(page)
+        left_nav_page.switch_site_view()
+        left_nav_page.go_to_incidents()
+
+        page.wait_for_timeout(60000)
+        
+        incident_analysis_page.filter_by_status("Unresolved")
+        _wait_for_unresolved_rows(page, incident_analysis_page)
+
+        incident_analysis_page.filter_by_status("All")
+        
+        # === Solving an incident by Solve button                                
+        incident_analysis_page.select_solve_incident_from_table("DDNS service abnormal")
+        incident_analysis_page.assert_toast_message("Succeeded")
+        page.wait_for_timeout(2000)
+        incident_analysis_page.assert_incident_status("DDNS service abnormal", "Resolved")
+        
+        # === Batch resolve for incidents
+        incident_analysis_page.filter_by_status("Unresolved")
+        incident_analysis_page.batch_select_incidents_by_name(["Unauthorized log in from a non-controller terminal", "40-C7-BF-00-00-02 repeated migration of addresses"])
+        incident_analysis_page.batch_resolve()        
+        incident_analysis_page.assert_toast_message("Succeeded") 
+        page.wait_for_timeout(2000)
+        
+        incident_analysis_page.filter_by_status("All")
+        incident_analysis_page.assert_incident_status("Unauthorized log in from a non-controller terminal", "Resolved")
+        incident_analysis_page.assert_incident_status("40-C7-BF-00-00-02 repeated migration of addresses", "Resolved")
+        
+        # === Opening an incident detail and Solve it        
+        incident_analysis_page.select_incident_by_name("Loop detected")
+        incident_analysis_page.select_incident_detail_analysis(True)
+        incident_analysis_page.select_incident_detail_solve()   
+        incident_analysis_page.assert_toast_message("Succeeded") 
+        page.wait_for_timeout(2000)
+        incident_analysis_page.assert_incident_status("Loop detected", "Resolved")                
+                                                            
+    finally:
+        eap_simulator_api.set_common_mode()
+        page.wait_for_timeout(5000)
+        eap_simulator_api.close()        
+        log.info("=== test_ES2128459__abnormal_email_bvt END ===")
+

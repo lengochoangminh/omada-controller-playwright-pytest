@@ -114,7 +114,7 @@ class Open_API:
                 anomaly_code = incident.get("anomalyCode")
                 objects = incident.get("object", [])
                 if anomaly_code is not None:
-                    result[anomaly_code] = objects
+                    result.setdefault(anomaly_code, []).extend(objects)
 
             total_rows = page_result.get("totalRows", 0)
             self.log.info(f"get_incidents page {page}: fetched {len(incidents)} of {total_rows} total")
