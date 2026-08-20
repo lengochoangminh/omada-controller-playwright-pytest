@@ -15,6 +15,7 @@ class IncidentAnalysisPage(BasePage):
         self.select_all_checkbox = page.locator("thead .ant-checkbox-input")
         self.batch_delete_btn = page.get_by_text("Batch Delete")
         self.batch_resolve_btn = page.get_by_text("Batch Resolved")
+        self.batch_ignore_btn = page.get_by_text("Batch Ignore")
         self.confirm_ok_btn = page.get_by_text("Confirm")                
         
     def go_to_incident_analysis(self):
@@ -68,7 +69,11 @@ class IncidentAnalysisPage(BasePage):
         
     def batch_resolve(self):
         self.log.info("Clicking Batch Resolved")
-        self.batch_resolve_btn.click()        
+        self.batch_resolve_btn.click()
+    
+    def batch_ignore(self):
+        self.log.info("Clicking Batch Ignore")
+        self.batch_ignore_btn.click()
                 
     def delete_last_30_days_incidents(self, site_id: str) -> None:
         """Delete all incidents from the past 30 days for the given site via Open API."""
@@ -148,6 +153,19 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Failed to solve incident '{incident_name}': {e}")
             raise
         self.log.info(f"  ✅ PASS — Incident '{incident_name}' solved")
+        
+    def select_ignore_incident_from_table(self, incident_name: str):
+        self.log.info(f"Ignoring incident '{incident_name}'")
+        row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            row.locator("td").last.hover()
+            row.locator(".icon-name-table-icon-ignore").dispatch_event("click")            
+        except Exception as e:
+            self.log.error(f"Failed to ignore incident '{incident_name}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Incident '{incident_name}' ignored")
+        
     
     def select_incident_detail_analysis(self, status: bool):
         self.log.info(f"Selecting 'Incident Analysis' check box in incident detail page with status '{status}'")
@@ -166,6 +184,14 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Failed to click 'Solve' button: {e}")
             raise                        
+    
+    def select_incident_detail_ignore(self):
+        self.log.info("Clicking 'Ignore' button in incident detail page")
+        try:
+            self.page.locator(".s-card-header-right .s-button-content.s-button-space").get_by_text("Ignore").click()
+        except Exception as e:
+            self.log.error(f"Failed to click 'Ignore' button: {e}")
+            raise
             
     def assert_row_count(self, expected: int):
         self.log.info(f"Asserting {expected} incident rows are displayed")
