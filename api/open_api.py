@@ -82,7 +82,7 @@ class Open_API:
         site_id: str,
         start_time: int,
         end_time: int,
-        page_size: int = 100,
+        page_size: int = 50,
     ) -> dict[str, list]:
         """
         Fetch all anomaly incidents for a site and return

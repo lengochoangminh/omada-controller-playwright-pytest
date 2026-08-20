@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import Page, expect
 
@@ -70,20 +70,22 @@ class IncidentAnalysisPage(BasePage):
         self.log.info("Clicking Batch Resolved")
         self.batch_resolve_btn.click()        
                 
-    def delete_today_incidents(self, site_id: str) -> None:
-        """Delete all incidents recorded today for the given site via Open API."""
+    def delete_last_30_days_incidents(self, site_id: str) -> None:
+        """Delete all incidents from the past 30 days for the given site via Open API."""
         now = datetime.now(timezone.utc)
-        start_time = int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
-        end_time = int(now.timestamp() * 1000)
+        start_time = int((now - timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        end_time = int(now.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp() * 1000)
 
-        self.log.info("Cleaning up today's incidents via API before proceeding with the test")
+        self.log.info("Cleaning up last 30 days incidents via API before proceeding with the test")
         with Open_API() as open_api:
-            incidents = open_api.get_incidents(site_id, start_time, end_time)
-            if incidents:
-                self.log.info(f"Found {len(incidents)} incident type(s) — deleting...")
-                open_api.delete_incidents(site_id, start_time, end_time, incidents)
-            else:
-                self.log.info("No incidents found for today — skipping delete")
+            incidents = open_api.get_incidents(site_id, start_time, end_time, 50)
+            if not incidents:
+                self.log.info("No incidents found — skipping delete")
+                return
+            self.log.info(f"Found {len(incidents)} incident type(s) — deleting all statuses...")
+            # status: 0=Unresolved, 1=Resolved, 2=Ignored, 3=Ongoing
+            for status in (0, 1, 2, 3):
+                open_api.delete_incidents(site_id, start_time, end_time, incidents, status=status)
                 
     def get_row_count(self) -> int:
         all_rows = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").all()

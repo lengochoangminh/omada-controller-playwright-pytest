@@ -374,7 +374,7 @@ def test_ES2129521__incident_analysis_list_operate_resolve(page: Page):
 
     # === Clean up today's incidents via API before proceeding with the test
     incident_analysis_page = IncidentAnalysisPage(page)
-    incident_analysis_page.delete_today_incidents(default_site_id)        
+    incident_analysis_page.delete_last_30_days_incidents(default_site_id)        
         
     eap_simulator_api = EapSimulator()    
     try:                                                                

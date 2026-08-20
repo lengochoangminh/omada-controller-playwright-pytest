@@ -37,7 +37,7 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
     
     # === Clean up today's incidents and emails before proceeding with the test ===
     incident_analysis_page = IncidentAnalysisPage(page)
-    incident_analysis_page.delete_today_incidents(default_site_id)
+    incident_analysis_page.delete_last_30_days_incidents(default_site_id)
     
     log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
     CatchMail(os.getenv('USERNAME')).delete_all_emails()
@@ -109,7 +109,7 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
 
     # === Clean up today's incidents via API before proceeding with the test
     incident_analysis_page = IncidentAnalysisPage(page)
-    incident_analysis_page.delete_today_incidents(default_site_id)
+    incident_analysis_page.delete_last_30_days_incidents(default_site_id)
     
     # === Clean up emails before proceeding with the test ===
     log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
@@ -382,7 +382,7 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
     
     # === Cleaning up today's incidents via API before proceeding with the test
     incident_analysis_page = IncidentAnalysisPage(page)
-    incident_analysis_page.delete_today_incidents(default_site_id)
+    incident_analysis_page.delete_last_30_days_incidents(default_site_id)
 
     # === Cleaning up emails from the QA inbox before proceeding with the test
     log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
