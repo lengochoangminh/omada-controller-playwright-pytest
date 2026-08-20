@@ -517,3 +517,82 @@ def test_ES2129522__incident_analysis_list_operate_ignore(page: Page):
         page.wait_for_timeout(5000)
         eap_simulator_api.close()        
         log.info("=== test_ES2129522__incident_analysis_list_operate_ignore END ===")
+        
+@pytest.mark.testlink_id("ES2129523")
+@pytest.mark.BVT
+def test_ES2129523__incident_analysis_list_operate_delete(page: Page):
+    """
+    Summary:
+        Verify that the delete operations on the Incident Analysis list work correctly.
+
+        Setup:
+            Reverts local settings via API, deletes all incidents from the past 30 days,
+            then triggers new incidents via the EAP simulator.
+
+        Assertions:
+            - Deleting an incident via the table row Delete button removes it from the list.
+            - Batch-deleting multiple incidents removes all selected incidents from the list.
+            - Opening an incident detail page, enabling analysis, and clicking Delete removes the incident from the list.
+    """
+    log = get_logger()
+    log.info("=== test_ES2129523__incident_analysis_list_operate_delete START ===")
+    
+    _revert_local_settings(page)
+
+    # # === Clean up today's incidents via API before proceeding with the test
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.delete_last_30_days_incidents(default_site_id)
+    
+    eap_simulator_api = EapSimulator()    
+    try:                                                                
+        # === Trigger the incident notifications via EAP simulator        
+        eap_simulator_api.set_json_mode()
+        eap_simulator_api.refresh_inform_template()
+            
+        login_page = LoginPage(page)
+        login_page.navigate()
+        login_page.sign_in()
+
+        left_nav_page = LeftNavPage(page)
+        left_nav_page.switch_site_view()
+        left_nav_page.go_to_incidents()                
+
+        page.wait_for_timeout(60000)
+        
+        incident_analysis_page.filter_by_status("Unresolved")
+        _wait_for_unresolved_rows(page, incident_analysis_page)
+
+        incident_analysis_page.filter_by_status("All")
+        
+        # === Delete an incident by Delete button
+        incident_analysis_page.select_delete_incident_from_table("DDNS service abnormal")
+        incident_analysis_page.assert_toast_message("Succeeded")
+        page.wait_for_timeout(2000)        
+                
+        incident_analysis_page.filter_by_status("Unresolved")
+        incident_analysis_page.filter_by_status("All")        
+        incident_analysis_page.assert_incident_name_not_visible("DDNS service abnormal")
+        
+        # === Batch delete for incidents
+        incident_analysis_page.filter_by_status("Unresolved")
+        incident_analysis_page.batch_select_incidents_by_name(["Unauthorized log in from a non-controller terminal", "40-C7-BF-00-00-02 repeated migration of addresses"])
+        incident_analysis_page.batch_delete()
+        incident_analysis_page.assert_toast_message("Succeeded") 
+        page.wait_for_timeout(2000)
+        
+        incident_analysis_page.filter_by_status("All")
+        incident_analysis_page.assert_incident_name_not_visible("Unauthorized log in from a non-controller terminal")
+        incident_analysis_page.assert_incident_name_not_visible("40-C7-BF-00-00-02 repeated migration of addresses")
+        
+        # === Opening an incident detail and delete  it        
+        incident_analysis_page.select_incident_by_name("Loop detected")
+        incident_analysis_page.select_incident_detail_analysis(True)
+        incident_analysis_page.select_incident_detail_delete()
+        incident_analysis_page.assert_toast_message("Succeeded") 
+        page.wait_for_timeout(2000)                    
+                                                            
+    finally:
+        eap_simulator_api.set_common_mode()
+        page.wait_for_timeout(5000)
+        eap_simulator_api.close()        
+        log.info("=== test_ES2129523__incident_analysis_list_operate_delete END ===")

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from playwright.sync_api import Page, expect
 
 from api.open_api import Open_API
+from conftest import page
 from pages.base_page import BasePage
 
 class IncidentAnalysisPage(BasePage):
@@ -16,7 +17,7 @@ class IncidentAnalysisPage(BasePage):
         self.batch_delete_btn = page.get_by_text("Batch Delete")
         self.batch_resolve_btn = page.get_by_text("Batch Resolved")
         self.batch_ignore_btn = page.get_by_text("Batch Ignore")
-        self.confirm_ok_btn = page.get_by_text("Confirm")                
+        self.confirm_ok_btn = page.locator(".s-modal > .s-modal__footer > .footer-container > .confirm-btn > .s-button.s-button-primary").nth(1)
         
     def go_to_incident_analysis(self):
         self.log.info("Opening Incident Analysis tab")
@@ -166,7 +167,21 @@ class IncidentAnalysisPage(BasePage):
             raise
         self.log.info(f"  ✅ PASS — Incident '{incident_name}' ignored")
         
-    
+    def select_delete_incident_from_table(self, incident_name: str):
+        self.log.info(f"Deleting incident '{incident_name}'")
+        row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            row.locator("td").last.hover()
+            row.locator(".icon-name-table-icon-delete").dispatch_event("click")  
+            
+            self.confirm_ok_btn.wait_for(state="visible", timeout=5000)                            
+            self.confirm_ok_btn.click()            
+        except Exception as e:
+            self.log.error(f"Failed to delete incident '{incident_name}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Incident '{incident_name}' deleted")
+        
     def select_incident_detail_analysis(self, status: bool):
         self.log.info(f"Selecting 'Incident Analysis' check box in incident detail page with status '{status}'")
         checkbox = self.page.locator(".s-card-header-left .ant-checkbox-input")                            
@@ -192,6 +207,14 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Failed to click 'Ignore' button: {e}")
             raise
+    
+    def select_incident_detail_delete(self):
+        self.log.info("Clicking 'Delete' button in incident detail page")
+        try:
+            self.page.locator(".s-card-header-right .s-button-content.s-button-space").get_by_text("Delete").click()
+        except Exception as e:
+            self.log.error(f"Failed to click 'Delete' button: {e}")
+            raise
             
     def assert_row_count(self, expected: int):
         self.log.info(f"Asserting {expected} incident rows are displayed")
@@ -212,6 +235,16 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — '{incident_name}' not found in table: {e}")
             raise
         self.log.info(f"  ✅ PASS — '{incident_name}' is displayed")
+        
+    def assert_incident_name_not_visible(self, incident_name: str):
+        self.log.info(f"Asserting incident '{incident_name}' is not visible in the table")
+        row = self.incidents_table.locator("tr").filter(has_text=incident_name)
+        try:
+            expect(row).not_to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — '{incident_name}' is still visible in table: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — '{incident_name}' is not displayed")
 
     def assert_incident_status(self, incident_name: str, expected_status: str):
         self.log.info(f"Asserting incident '{incident_name}' has status '{expected_status}'")
@@ -380,4 +413,4 @@ class IncidentAnalysisPage(BasePage):
         except Exception as e:
             self.log.error(f"Assertion failed — device name not found: {e}")
             raise
-        self.log.info("  ✅ PASS — device name is displayed")
+        self.log.info("  ✅ PASS — device name is displayed")        
