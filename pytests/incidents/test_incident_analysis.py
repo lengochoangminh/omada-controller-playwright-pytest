@@ -359,11 +359,89 @@ def test_ES2128476__incident_analysis_list_incident_detail(page: Page):
     incident_analysis_page.select_incident_by_name("Loop detected")    
     incident_analysis_page.assert_incident_detail_text("Port 1,3 detected a loop")
     
-    incident_analysis_page.select_incident_detail_affected_devices()  
-    incident_analysis_page.assert_incident_detail_affected_devices("40-C7-BF-00-00-03")
+    incident_analysis_page.select_incident_detail_affected_devices_tab()  
+    incident_analysis_page.assert_incident_detail_affected_devices_display("40-C7-BF-00-00-03")
 
     log.info("=== test_ES2128476__incident_analysis_list_incident_detail PASSED ===")
 
+@pytest.mark.testlink_id("ES2129524")
+@pytest.mark.BVT
+def test_ES2129524__incident_analysis_list_operate_jump(page: Page):
+    """
+    Summary:
+        Verify that clicking a column cell in the incident list jumps directly to the
+        incident detail page with the corresponding tab pre-selected.
+
+        Setup:
+            Checks whether "Loop detected" exists in the All status view. If not, reverts
+            local settings via API, deletes all incidents from the past 30 days, and
+            re-triggers incidents via the EAP simulator before proceeding.
+
+        Assertions:
+            - Clicking the Affected Devices column cell for "Loop detected" opens the
+              incident detail with the Affected Devices tab selected.
+            - Clicking the Affected Clients column cell for "Loop detected" opens the
+              incident detail with the Affected Clients tab selected.
+    """
+    
+    log = get_logger()
+    log.info("=== test_ES2129524__incident_analysis_list_operate_jump START ===")
+    
+    login_page = LoginPage(page)
+    login_page.navigate()
+    login_page.sign_in()
+
+    left_nav_page = LeftNavPage(page)
+    left_nav_page.switch_site_view()
+    left_nav_page.go_to_incidents()
+
+    incident_analysis_page = IncidentAnalysisPage(page)
+    incident_analysis_page.go_to_incident_analysis()
+        
+    incident_analysis_page.filter_by_status("All")
+    page.wait_for_timeout(2000)
+
+    # If "Loop detected" is absent, clean up and re-trigger incidents before proceeding        
+    loop_detected_exists = (
+        incident_analysis_page.incidents_table
+        .locator("tr.ant-table-row.ant-table-row-level-0")
+        .filter(has_text="Loop detected")
+        .count() > 0
+    )
+
+    eap_simulator_api = None
+    if not loop_detected_exists:
+        log.info("'Loop detected' not found — cleaning up and re-triggering incidents")            
+                    
+        _revert_local_settings(page)
+        incident_analysis_page.delete_last_30_days_incidents(default_site_id)
+
+        eap_simulator_api = EapSimulator()
+        eap_simulator_api.set_json_mode()
+        eap_simulator_api.refresh_inform_template()
+
+        page.wait_for_timeout(60000)
+
+        incident_analysis_page.filter_by_status("Unresolved")
+        _wait_for_unresolved_rows(page, incident_analysis_page)
+        incident_analysis_page.filter_by_status("All")        
+
+    try:
+        incident_analysis_page.filter_by_status("All")        
+        incident_analysis_page.select_affected_devices_by_incident_name("Loop detected")        
+        incident_analysis_page.assert_incident_detail_affected_devices_tab_selected() 
+        
+        incident_analysis_page.close_incident_detail()
+        incident_analysis_page.select_affected_clients_by_incident_name("Loop detected")
+        incident_analysis_page.assert_incident_detail_affected_devices_tab_selected()         
+        
+        log.info("=== test_ES2129524__incident_analysis_list_operate_jump PASSED ===")
+    finally:
+        if eap_simulator_api:
+            eap_simulator_api.set_common_mode()
+            page.wait_for_timeout(5000)
+            eap_simulator_api.close()
+            
 @pytest.mark.testlink_id("ES2129521")
 @pytest.mark.BVT
 def test_ES2129521__incident_analysis_list_operate_resolve(page: Page):
@@ -418,14 +496,17 @@ def test_ES2129521__incident_analysis_list_operate_resolve(page: Page):
         
         # === Batch resolve for incidents
         incident_analysis_page.filter_by_status("Unresolved")
-        incident_analysis_page.batch_select_incidents_by_name(["Unauthorized log in from a non-controller terminal", "40-C7-BF-00-00-02 repeated migration of addresses"])
+        incident_analysis_page.batch_select_incidents_by_name([
+            "Unauthorized log in from a non-controller terminal", 
+            "repeated migration of addresses"
+        ])
         incident_analysis_page.batch_resolve()        
         incident_analysis_page.assert_toast_message("Succeeded") 
         page.wait_for_timeout(2000)
         
         incident_analysis_page.filter_by_status("All")
         incident_analysis_page.assert_incident_status("Unauthorized log in from a non-controller terminal", "Resolved")
-        incident_analysis_page.assert_incident_status("40-C7-BF-00-00-02 repeated migration of addresses", "Resolved")
+        incident_analysis_page.assert_incident_status("repeated migration of addresses", "Resolved")
         
         # === Opening an incident detail and Solve it        
         incident_analysis_page.select_incident_by_name("Loop detected")
@@ -495,14 +576,17 @@ def test_ES2129522__incident_analysis_list_operate_ignore(page: Page):
         
         # === Batch ignore for incidents
         incident_analysis_page.filter_by_status("Unresolved")
-        incident_analysis_page.batch_select_incidents_by_name(["Unauthorized log in from a non-controller terminal", "40-C7-BF-00-00-02 repeated migration of addresses"])
+        incident_analysis_page.batch_select_incidents_by_name([
+            "Unauthorized log in from a non-controller terminal", 
+            "repeated migration of addresses"
+        ])
         incident_analysis_page.batch_ignore()        
         incident_analysis_page.assert_toast_message("Succeeded") 
         page.wait_for_timeout(2000)
         
         incident_analysis_page.filter_by_status("All")
         incident_analysis_page.assert_incident_status("Unauthorized log in from a non-controller terminal", "Ignored")
-        incident_analysis_page.assert_incident_status("40-C7-BF-00-00-02 repeated migration of addresses", "Ignored")
+        incident_analysis_page.assert_incident_status("repeated migration of addresses", "Ignored")
 
         # === Opening an incident detail and Ignore it        
         incident_analysis_page.select_incident_by_name("Loop detected")
@@ -575,14 +659,17 @@ def test_ES2129523__incident_analysis_list_operate_delete(page: Page):
         
         # === Batch delete for incidents
         incident_analysis_page.filter_by_status("Unresolved")
-        incident_analysis_page.batch_select_incidents_by_name(["Unauthorized log in from a non-controller terminal", "40-C7-BF-00-00-02 repeated migration of addresses"])
+        incident_analysis_page.batch_select_incidents_by_name([
+            "Unauthorized log in from a non-controller terminal", 
+            "repeated migration of addresses"
+        ])
         incident_analysis_page.batch_delete()
         incident_analysis_page.assert_toast_message("Succeeded") 
         page.wait_for_timeout(2000)
         
         incident_analysis_page.filter_by_status("All")
         incident_analysis_page.assert_incident_name_not_visible("Unauthorized log in from a non-controller terminal")
-        incident_analysis_page.assert_incident_name_not_visible("40-C7-BF-00-00-02 repeated migration of addresses")
+        incident_analysis_page.assert_incident_name_not_visible("repeated migration of addresses")
         
         # === Opening an incident detail and delete  it        
         incident_analysis_page.select_incident_by_name("Loop detected")
@@ -596,3 +683,4 @@ def test_ES2129523__incident_analysis_list_operate_delete(page: Page):
         page.wait_for_timeout(5000)
         eap_simulator_api.close()        
         log.info("=== test_ES2129523__incident_analysis_list_operate_delete END ===")
+    

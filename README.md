@@ -21,12 +21,12 @@ End-to-end UI test suite for the Omada Controller web interface, built with **Pl
 ## Project Structure
 
 ```
-conftest.py              # Session fixtures: auth state, tracing, .env loading
+conftest.py              # Session fixtures: loads .env, inits logger, configures browser context
 pytest.ini               # Test paths, markers, rerun config
 pages/                   # Page Object classes (one per feature area)
-  base_page.py           # BasePage — inherited by all page classes
-  login_page.py
-  left_nav_page.py
+  base_page.py           # BasePage — inherited by most page classes
+  login_page.py          # Does NOT inherit BasePage — standalone
+  left_nav_page.py       # Does NOT inherit BasePage — standalone
   incident_analysis_page.py
   incident_setting_page.py
   incident_notification_page.py
@@ -37,6 +37,10 @@ pytests/                 # Test functions grouped by feature area
     test_incident_notification.py
     test_incident_analysis.py
 pysat/                   # PYSAT CI wrappers — invoke pytests via subprocess
+  incidents/
+    settings/
+    notifications/
+    analysis/
 api/
   open_api.py            # Open_API client (Omada Controller OpenAPI v2)
   eap_simulator.py       # EapSimulator client for device simulation
@@ -44,8 +48,9 @@ utils/
   logger.py              # Singleton logger: console + timestamped log file
   catchmail.py           # CatchMail email verification helper
 test_data/               # CSV files for data-driven tests
+allure-results/          # Allure report data, auto-created at runtime
 logs/                    # Auto-created at runtime (gitignored)
-.auth/                   # Browser auth state (gitignored)
+.auth/                   # Auth state file (currently unused)
 trace/                   # Playwright trace zips (when --trace-mode=on)
 ```
 
@@ -78,7 +83,7 @@ Copy the example env file and fill in your values:
 
 ```powershell
 mkdir .env
-copy .env.example .env\.env.beta_use1
+copy .env.example .env\.env.local_controller
 ```
 
 Required variables:
@@ -88,8 +93,9 @@ Required variables:
 | `BASE_URL` | Controller URL, e.g. `https://192.168.1.1:8043` |
 | `USERNAME` | Login username / TP-Link ID |
 | `PASSWORD` | Login password |
-| `SITE_NAME` | Target site name for tests |
-| `SITE_ID` | Target site ID (used by API calls) |
+| `SITE_NAME` | Primary target site name for tests |
+| `SITE_ID` | Primary target site ID (used by API calls) |
+| `SITE_NAME_2` | Secondary site name (used by multi-site analysis tests) |
 | `OPEN_API_USERNAME` | OpenAPI v2 username |
 | `OPEN_API_PASSWORD` | OpenAPI v2 password |
 | `EAP_SIMULATOR_URL` | EAP simulator endpoint (default: `http://localhost:10090`) |
@@ -108,6 +114,10 @@ pytest -sv --headed
 
 # Run with tracing enabled
 pytest -sv --headed --trace-mode=on pytests\incidents\test_incident_settings.py
+
+# Run with Allure report generation
+pytest -sv --headed --alluredir=allure-results pytests\incidents\test_incident_settings.py
+allure serve allure-results
 ```
 
 ## Pytest Markers
@@ -118,12 +128,13 @@ pytest -sv --headed --trace-mode=on pytests\incidents\test_incident_settings.py
 | `Smoke` | Smoke tests |
 | `General` | General tests |
 | `testlink_id` | Links test to a TestLink case ID (always required) |
+| `BUG` | Marks a test blocked by a known bug — `@pytest.mark.BUG("<bug_id>")` |
 
 Tests automatically retry once on failure (`reruns = 1`).
 
 ## Auth & Session
 
-The `conftest.py` session fixture logs in once per test session, saves browser state to `.auth/state.json`, and injects it into every test context. `sign_in()` and `switch_site_view()` are called in every test but skip automatically when the session is already valid.
+Each test signs in fresh — the session-scoped auth state fixture in `conftest.py` is currently disabled. `sign_in()` waits up to 5 s for the login form and skips automatically if the session is already valid. `switch_site_view()` skips if the target site is already selected.
 
 ---
 

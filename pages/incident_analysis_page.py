@@ -108,14 +108,17 @@ class IncidentAnalysisPage(BasePage):
         self.log.info(f"Setting page size to {size}")
         self.page.locator("span").filter(has_text="/page").first.click()
         self.page.get_by_text(f"{size} /page").nth(0).click()
+        self.page.wait_for_timeout(1000)  # Wait for the table to refresh after changing page size
 
     def go_to_page(self, page_number: int):
         self.log.info(f"Navigating to pagination page {page_number}")
         self.page.locator(f".ant-pagination-item.ant-pagination-item-{page_number}").click()
+        self.page.wait_for_timeout(1000)  # Wait for the table to refresh after changing page
 
     def go_to_previous_page(self):
         self.log.info("Navigating to previous pagination page")
         self.page.locator(".anticon.anticon-left").click()    
+        self.page.wait_for_timeout(1000)  # Wait for the table to refresh after changing page
 
     def sort_by_table_header(self, header: str, ascending: bool = True):                
         self.log.info(f"Sorting table by header '{header}'")
@@ -138,8 +141,30 @@ class IncidentAnalysisPage(BasePage):
     def select_incident_by_name(self, incident_name: str):
         self.log.info(f"Clicking incident name '{incident_name}' to open detail page")
         self.page.get_by_text(incident_name).first.click()
+
+    def select_affected_devices_by_incident_name(self, incident_name: str):
+        self.log.info(f"Clicking 'Affected Devices' cell for incident '{incident_name}'")
+        row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            row.locator("td").nth(7).click()    # Click the 8th cell (index 7) for Affected Devices in All filter
+        except Exception as e:
+            self.log.error(f"Failed to click Affected Devices for '{incident_name}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Affected Devices cell clicked for '{incident_name}'")
         
-    def select_incident_detail_affected_devices(self):
+    def select_affected_clients_by_incident_name(self, incident_name: str):
+        self.log.info(f"Clicking 'Affected Clients' cell for incident '{incident_name}'")
+        row = self.incidents_table.locator("tr.ant-table-row.ant-table-row-level-0").filter(has_text=incident_name).first
+        try:
+            expect(row).to_be_visible()
+            row.locator("td").nth(8).click()    # Click the 9th cell (index 8) for Affected Clients in All filter
+        except Exception as e:
+            self.log.error(f"Failed to click Affected Clients for '{incident_name}': {e}")
+            raise
+        self.log.info(f"  ✅ PASS — Affected Clients cell clicked for '{incident_name}'")
+
+    def select_incident_detail_affected_devices_tab(self):
         self.log.info("Clicking 'Affected Devices' tab in incident detail page")
         self.page.locator(".tab-bar-title").get_by_text("Affected Devices").click()
     
@@ -166,6 +191,16 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Failed to ignore incident '{incident_name}': {e}")
             raise
         self.log.info(f"  ✅ PASS — Incident '{incident_name}' ignored")
+        
+    def close_incident_detail(self):
+        self.log.info("Closing incident detail page")
+        try:
+            self.page.locator(".ant-drawer-close").click()
+        except Exception as e:
+            self.log.error(f"Failed to close incident detail page: {e}")
+            raise
+        self.log.info("  ✅ PASS — Incident detail page closed")
+        
         
     def select_delete_incident_from_table(self, incident_name: str):
         self.log.info(f"Deleting incident '{incident_name}'")
@@ -406,7 +441,7 @@ class IncidentAnalysisPage(BasePage):
             raise
         self.log.info("  ✅ PASS — incident detail text is displayed")
     
-    def assert_incident_detail_affected_devices(self, device_name: str):
+    def assert_incident_detail_affected_devices_display(self, device_name: str):
         self.log.info(f"Asserting device name: {device_name} is displayed")                
         try:                        
             expect(self.page.locator(".ant-table-cell.table-content-device-name-after-icon .s-table-body-cell-content").get_by_text(device_name)).to_be_visible()
@@ -414,3 +449,24 @@ class IncidentAnalysisPage(BasePage):
             self.log.error(f"Assertion failed — device name not found: {e}")
             raise
         self.log.info("  ✅ PASS — device name is displayed")        
+        
+    def assert_incident_detail_affected_devices_tab_selected(self):
+        self.log.info(f"Asserting 'Affected Devices' tab is selected by default")
+        active_tab = self.page.locator(".s-tabs__button.is-active[tab-key='InfluencingDeviceClient']")
+        try:
+            expect(active_tab).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — 'Affected Devices' tab is not selected: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — 'Affected Devices' tab is selected")
+        
+    def assert_incident_detail_affected_clients_tab_selected(self):
+        self.log.info(f"Asserting 'Affected Clients' tab is selected by default")
+        active_tab = self.page.locator(".s-tabs__button.is-active[tab-key='IncidentDetail']")
+        try:
+            expect(active_tab).to_be_visible()
+        except Exception as e:
+            self.log.error(f"Assertion failed — 'Affected Clients' tab is not selected: {e}")
+            raise
+        self.log.info(f"  ✅ PASS — 'Affected Clients' tab is selected")
+        

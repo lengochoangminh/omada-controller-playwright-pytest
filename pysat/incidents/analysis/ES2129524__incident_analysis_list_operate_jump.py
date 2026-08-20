@@ -1,0 +1,47 @@
+import sys, subprocess, logging
+from pysat.sat_test import TestCase, CaseInfo
+from pysat.sat_result import ResultInfo
+from pysat import sat_conf
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+current_file = Path(__file__)
+test_case_name = current_file.stem
+test_case_id = test_case_name.split("__")[0].split("_")[-1]
+
+
+class Test(TestCase):
+    def __init__(self):
+        TestCase.__init__(self)
+        self.logger = logging.getLogger(self.__class__.__name__)
+        self.case_info = CaseInfo()
+        self.case_info.name = test_case_name
+        self.case_info.id = test_case_id
+        self.case_info.testbeds = self.get_testbed_list()
+
+    def add_task(self):
+        self.register_case(self.pysat_test_case, self.case_info)
+
+    def pysat_test_case(self):
+        try:
+            pysat_result = ResultInfo()
+            test_path = f"D:/Omada-Controller-Web-Auto/pytests/"
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", test_path, "-sv",
+                 "--testlink-id", test_case_id, "--trace-mode=on"],
+                capture_output=True, text=True, check=False,
+                cwd="D:/US_BVT_Software_WebAutomation/cases/test/debug/Omada-Controller-Web-Auto",
+            )
+            if result.returncode == 0:
+                pysat_result.add_result(passfail=ResultInfo.PASS, test_comment="Test ran successfully")
+            else:
+                error_msg = f"{result.stdout}\n"
+                self.logger.error(error_msg)
+                pysat_result.add_result(passfail=ResultInfo.FAIL, test_comment=error_msg)
+                self.break_test(error_msg)
+            return pysat_result
+        except Exception as e:
+            pysat_result = ResultInfo()
+            self.logger.error(str(e))
+            pysat_result.add_result(passfail=ResultInfo.FAIL, test_comment=str(e))
+            return pysat_result
