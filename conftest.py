@@ -3,8 +3,6 @@ from dotenv import load_dotenv
 from pathlib import Path
 from utils.logger import get_logger
 
-from pages.login_page import LoginPage
-
 ENV_FILE = Path(__file__).parent / ".env" / ".env.local_controller"
 load_dotenv(dotenv_path=ENV_FILE, override=True)
 

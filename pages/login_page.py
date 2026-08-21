@@ -34,9 +34,9 @@ class LoginPage:
         except Exception:
             self.log.info("Session restored — skipping sign in")
             return
-        self.log.info(f"Signing in as {os.getenv('USERNAME')}")
-        self.username_input.fill(os.getenv("USERNAME"))
-        self.password_input.fill(os.getenv("PASSWORD"))
+        self.log.info(f"Signing in as {os.getenv('LOGIN_USERNAME')}")
+        self.username_input.fill(os.getenv("LOGIN_USERNAME"))
+        self.password_input.fill(os.getenv("LOGIN_PASSWORD"))
         self.sign_in_button.click()
         try:
             expect(self.page, "❌ Failed to sign in").to_have_url(re.compile("dashboardGlobal"))

@@ -159,7 +159,8 @@ class CatchMail:
     @staticmethod
     def get_link_by_text(email_body: str, text: str) -> Optional[str]:
         html_doc = html.fromstring(email_body)
-        node = html_doc.xpath(f"//a[contains(text(), '{text}')]")
+        # Use lxml variable substitution to avoid XPath injection from quotes in `text`
+        node = html_doc.xpath("//a[contains(text(), $t)]", t=text)
         if not node:
             return None
         return node[0].get("href")

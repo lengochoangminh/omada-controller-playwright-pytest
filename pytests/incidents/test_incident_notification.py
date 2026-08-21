@@ -39,8 +39,8 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
     incident_analysis_page = IncidentAnalysisPage(page)
     incident_analysis_page.delete_last_30_days_incidents(default_site_id)
     
-    log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
-    CatchMail(os.getenv('USERNAME')).delete_all_emails()
+    log.info(f"Cleaning up emails from {os.getenv('LOGIN_USERNAME')}")
+    CatchMail(os.getenv('LOGIN_USERNAME')).delete_all_emails()
 
     login_page = LoginPage(page)
     login_page.navigate()
@@ -70,19 +70,22 @@ def _run_notification_filter_test(page: Page, apply_filter_fn):
         incident_analysis_page.filter_by_status("Unresolved")
         _wait_for_unresolved_rows(page, incident_analysis_page)
 
-        catch_mail = CatchMail(os.getenv("USERNAME"))
+        catch_mail = CatchMail(os.getenv("LOGIN_USERNAME"))
         all_emails = catch_mail.get_all_emails()
 
-        # Filter to only emails from the v63032 site (ignore noise from other sites)
+        # Pre-filter by subject (free — metadata only), then fetch body only for candidates
+        candidates = [e for e in all_emails if site_name in str(e.get("subject") or "")]
+        # Cache body as tuple to avoid re-fetching for the assertion below
         v63032_emails = [
-            e for e in all_emails
-            if f"Site: {site_name}" in catch_mail.get_email_html_body(str(e.get("id") or ""))
+            (e, body)
+            for e in candidates
+            if f"Site: {site_name}" in (body := catch_mail.get_email_html_body(str(e.get("id") or "")))
         ]
 
         if not v63032_emails:
             return
 
-        latest_body = catch_mail.get_email_html_body(str(v63032_emails[0].get("id") or ""))
+        _, latest_body = v63032_emails[0]
         assert "Unauthorized log in from a non-controller terminal" not in latest_body, "Email body should not contain incident-related content"
 
     finally:
@@ -112,8 +115,8 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
     incident_analysis_page.delete_last_30_days_incidents(default_site_id)
     
     # === Clean up emails before proceeding with the test ===
-    log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
-    CatchMail(os.getenv('USERNAME')).delete_all_emails()
+    log.info(f"Cleaning up emails from {os.getenv('LOGIN_USERNAME')}")
+    CatchMail(os.getenv('LOGIN_USERNAME')).delete_all_emails()
         
     eap_simulator_api = EapSimulator()    
     try:                                                                
@@ -134,7 +137,7 @@ def test_ES2128459__abnormal_email_bvt(page: Page):
         incident_analysis_page.filter_by_status("Unresolved")
         _wait_for_unresolved_rows(page, incident_analysis_page)
 
-        email = CatchMail(os.getenv("USERNAME"))
+        email = CatchMail(os.getenv("LOGIN_USERNAME"))
         email_id, email_subject, email_body_html = email.get_latest_email()
         
         log.info("Asserting email subject contains '63032 Incident'")
@@ -222,8 +225,8 @@ def test_ES2128466__abnormal_notification_default_display(page: Page):
     new_site_name = "Test_New_Site"
     new_site_id = None
     
-    api = Open_API()    
     try:
+        api = Open_API()
         new_site_id = api.create_site(
             name=new_site_name,
             region=os.getenv("SITE_REGION", "United States"),
@@ -270,10 +273,11 @@ def test_ES2128466__abnormal_notification_default_display(page: Page):
         log.info("=== test_ES2128466__abnormal_notification_default_display PASSED ===")
 
     finally:
-        if new_site_id:
-            api.delete_site(new_site_id)
-            log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
-        api.close()
+        if api:
+            if new_site_id:
+                api.delete_site(new_site_id)
+                log.info(f"Cleaned up — deleted site '{new_site_name}' (siteId: {new_site_id})")
+            api.close()
               
 @pytest.mark.testlink_id("ES2128461")
 @pytest.mark.BVT
@@ -385,8 +389,8 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
     incident_analysis_page.delete_last_30_days_incidents(default_site_id)
 
     # === Cleaning up emails from the QA inbox before proceeding with the test
-    log.info(f"Cleaning up emails from {os.getenv('USERNAME')}")
-    CatchMail(os.getenv('USERNAME')).delete_all_emails()
+    log.info(f"Cleaning up emails from {os.getenv('LOGIN_USERNAME')}")
+    CatchMail(os.getenv('LOGIN_USERNAME')).delete_all_emails()
 
     login_page = LoginPage(page)
     login_page.navigate()
@@ -419,12 +423,13 @@ def test_ES2128467__abnormal_email_selecte_none_option(page: Page):
         incident_analysis_page.filter_by_status("Unresolved")
         _wait_for_unresolved_rows(page, incident_analysis_page)
 
-        catch_mail = CatchMail(os.getenv("USERNAME"))
+        catch_mail = CatchMail(os.getenv("LOGIN_USERNAME"))
         all_emails = catch_mail.get_all_emails()
 
-        # Filter to only emails from the v63032 site (ignore noise from other sites)
+        # Pre-filter by subject (free — metadata only), then fetch body only for candidates
+        candidates = [e for e in all_emails if site_name in str(e.get("subject") or "")]
         v63032_emails = [
-            e for e in all_emails
+            e for e in candidates
             if f"Site: {site_name}" in catch_mail.get_email_html_body(str(e.get("id") or ""))
         ]
         

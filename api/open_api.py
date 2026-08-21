@@ -63,10 +63,6 @@ class Open_API:
         if not self.session_id:
             raise Exception("Login response missing TPOMADA_SESSIONID cookie")
 
-        self.log.info(f"Logged in — omadacId: {self.omadac_id}")
-        self.log.info(f"Token: {self.token}")
-        self.log.info(f"TPOMADA_SESSIONID: {self.session_id}")
-
     def _auth_headers(self) -> dict:
         return {
             "csrf-token": self.token,
