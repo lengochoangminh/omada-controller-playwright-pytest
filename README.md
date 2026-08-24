@@ -138,6 +138,39 @@ Each test signs in fresh — the session-scoped auth state fixture in `conftest.
 
 ---
 
+## Test Workflow
+
+The following sequence diagram shows the high-level flow for incident-related tests:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant OpenAPI as Open API
+    participant CatchmailAPI as Catchmail API
+    participant EAPSimulator as EAP Simulator API
+    participant IncidentPage as Incident Analysis Page
+    participant EmailService as Email Notification Service
+
+    User->>OpenAPI: Cleanup incidents before testing
+    OpenAPI-->>User: Cleanup complete
+
+    User->>CatchmailAPI: Clean up emails before testing
+    CatchmailAPI-->>User: Cleanup complete
+
+    User->>EAPSimulator: Trigger incident events
+    EAPSimulator-->>User: Events triggered
+
+    User->>IncidentPage: Request incident analysis
+    IncidentPage->>EmailService: Verify incident events appear
+    EmailService-->>IncidentPage: Incident events displayed
+    IncidentPage-->>User: Incident events displayed
+
+    User->>EmailService: Check email notification
+    EmailService-->>User: Notification received
+```
+
+---
+
 ## Logging
 
 Every test run writes to both the terminal and a timestamped log file:
