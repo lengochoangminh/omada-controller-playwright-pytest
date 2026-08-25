@@ -22,6 +22,28 @@ def pytest_addoption(parser):
         default=None,
         help="Run only the test with this TestLink ID",
     )
+    parser.addoption(
+        "--login_username",
+        action="store",
+        default=None,
+        help="Override LOGIN_USERNAME from .env",
+    )
+    parser.addoption(
+        "--login_password",
+        action="store",
+        default=None,
+        help="Override LOGIN_PASSWORD from .env",
+    )
+
+
+def pytest_configure(config):
+    import os
+    username = config.getoption("--login_username", default=None)
+    password = config.getoption("--login_password", default=None)
+    if username:
+        os.environ["LOGIN_USERNAME"] = username
+    if password:
+        os.environ["LOGIN_PASSWORD"] = password
 
 
 def pytest_collection_modifyitems(config, items):

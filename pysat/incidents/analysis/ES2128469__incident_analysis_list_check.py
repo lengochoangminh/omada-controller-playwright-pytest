@@ -23,12 +23,21 @@ class Test(TestCase):
         self.register_case(self.pysat_test_case, self.case_info)
 
     def pysat_test_case(self):
+                            
         try:
+            _gcfg = sat_conf.TestbedConfig()
+            _headed_mode = _gcfg.get("headed_mode")            
+            _login_username = _gcfg.get("username")
+            _login_password = _gcfg.get("password")
+        
             pysat_result = ResultInfo()
             test_path = f"D:/Omada-Controller-Web-Auto/pytests/"
             result = subprocess.run(
                 [sys.executable, "-m", "pytest", test_path, "-sv",
-                 "--testlink-id", test_case_id, "--trace-mode=on"],
+                 "--testlink-id", test_case_id, "--trace-mode=on", "--headed" if _headed_mode == "true" else "", 
+                 f"--login_username={_login_username}",
+                 f"--login_password={_login_password}",
+                ],
                 capture_output=True, text=True, check=False,
                 cwd="D:/US_BVT_Software_WebAutomation/cases/test/debug/Omada-Controller-Web-Auto",
             )

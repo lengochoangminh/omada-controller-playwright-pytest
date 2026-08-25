@@ -36,7 +36,9 @@ class Test(TestCase):
     def pysat_test_case(self):
         try:
             _gcfg = sat_conf.TestbedConfig()
-            _env = _gcfg.get("environment")
+            _headed_mode = _gcfg.get("headed_mode")            
+            _login_username = _gcfg.get("username")
+            _login_password = _gcfg.get("password")
 
             pysat_result = ResultInfo()
             self.logger.info(f"Start sub-process with Pytest code: ")
@@ -52,7 +54,9 @@ class Test(TestCase):
                     "--testlink-id",
                     test_case_id,
                     "--trace-mode=on",                    
-                    # "--headed",
+                    "--headed" if _headed_mode == "true" else "",
+                    f"--login_username={_login_username}",
+                    f"--login_password={_login_password}",
                 ],
                 capture_output=True,
                 text=True,

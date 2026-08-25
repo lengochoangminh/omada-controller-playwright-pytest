@@ -79,19 +79,13 @@ def test_ES2128455__abnormal_setting_filter(page: Page):
 def test_ES2128456__abnormal_setting_disable_enable(page: Page):
     """
     Summary:
-        Verify that abnormal events can be disabled and re-enabled in the Incidents > Settings tab.
-        The test toggles OFF the incidents "DHCP address pool exhausted", asserts the "Succeeded" toast and the disabled toggle state for each, then reverts both back to ON.
-        
-    TODO The missing parts will be implemented after the event simulation is completed
-        1. After Disable an exception event, trigger the corresponding event to verify that it will not appear on the Incident Analysis page.
-        2. After re-enabling the exception event, trigger the corresponding event again to verify that it can be displayed correctly on the Incident Analysis page.
-
+        Verify that every incident in test_data/incidents.csv can be disabled and re-enabled in the Incidents > Settings tab. 
+        For each incident, the test toggles it OFF, asserts the "Succeeded" toast and disabled toggle state, then reverts it back to ON and asserts
+        the enabled state.    
     """
     log = get_logger()
     log.info("=== test_ES2128456__abnormal_setting_disable_enable START ===")
 
-    INCIDENT_NAME = "DHCP address pool exhausted"
-    
     login_page = LoginPage(page)
     login_page.navigate()
     login_page.sign_in()
@@ -102,22 +96,29 @@ def test_ES2128456__abnormal_setting_disable_enable(page: Page):
 
     incidents_page = IncidentSettingsPage(page)
     incidents_page.go_to_settings()
-    # incidents_page.select_page_size(100)
+    incidents_page.select_page_size(100)
 
-    # Ensure known state before test — no toast assertion (idempotent, no click if already enabled)
-    incidents_page.toggle_incident(INCIDENT_NAME, enable=True)    
+    with open(INCIDENTS_CSV, newline="", encoding="utf-8") as f:
+        incident_names = [row["incident_name"] for row in csv.DictReader(f)]
 
-    # Disable incidents
-    incidents_page.toggle_incident(INCIDENT_NAME, enable=False)
-    incidents_page.assert_toast_message()
-    incidents_page.assert_incident_toggle_state(INCIDENT_NAME, enabled=False)
-    
-    # Revert incidents back to enabled
-    incidents_page.toggle_incident(INCIDENT_NAME, enable=True)
-    incidents_page.assert_toast_message()
-    incidents_page.assert_incident_toggle_state(INCIDENT_NAME, enabled=True)
+    log.info(f"Testing disable/enable for {len(incident_names)} incidents from CSV")
+    for incident_name in incident_names:
+        log.info(f"  Processing: {incident_name}")
 
-    log.info("=== test_ES2128456__abnormal_setting_disable_enable PASSED ===")
+        # Ensure known state — no toast assertion (idempotent, no click if already enabled)
+        incidents_page.toggle_incident(incident_name, enable=True)
+
+        # Disable
+        incidents_page.toggle_incident(incident_name, enable=False)
+        incidents_page.assert_toast_message()        
+        incidents_page.assert_incident_toggle_state(incident_name, enabled=False)        
+
+        # Re-enable
+        incidents_page.toggle_incident(incident_name, enable=True)
+        incidents_page.assert_toast_message()        
+        incidents_page.assert_incident_toggle_state(incident_name, enabled=True)
+
+    log.info(f"=== test_ES2128456__abnormal_setting_disable_enable PASSED ({len(incident_names)} incidents verified) ===")
         
 
 @pytest.mark.testlink_id("ES2128457")
